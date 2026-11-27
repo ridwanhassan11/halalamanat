@@ -1,0 +1,69 @@
+import fs from "fs";
+import path from "path";
+import { Biodata, InterestRequest } from "@/types/biodata";
+import { SEED_BIODATAS } from "@/data/seedBiodatas";
+
+// On Vercel serverless, process.cwd() is read-only; /tmp is writable per instance.
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "nikahpath-data")
+  : path.join(process.cwd(), "data");
+const BIODATAS_FILE = path.join(DATA_DIR, "biodatas.json");
+const REQUESTS_FILE = path.join(DATA_DIR, "requests.json");
+
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+export function readBiodatasFromDisk(): Biodata[] {
+  try {
+    ensureDataDir();
+    if (!fs.existsSync(BIODATAS_FILE)) {
+      fs.writeFileSync(
+        BIODATAS_FILE,
+        JSON.stringify(SEED_BIODATAS, null, 2),
+        "utf-8"
+      );
+      return SEED_BIODATAS;
+    }
+    const raw = fs.readFileSync(BIODATAS_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as Biodata[];
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_BIODATAS;
+  } catch {
+    return SEED_BIODATAS;
+  }
+}
+
+export function writeBiodatasToDisk(biodatas: Biodata[]) {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(BIODATAS_FILE, JSON.stringify(biodatas, null, 2), "utf-8");
+  } catch {
+    // Fallback gracefully on read-only environments; client localStorage preserves user entries
+  }
+}
+
+export function readRequestsFromDisk(): InterestRequest[] {
+  try {
+    ensureDataDir();
+    if (!fs.existsSync(REQUESTS_FILE)) {
+      fs.writeFileSync(REQUESTS_FILE, JSON.stringify([], null, 2), "utf-8");
+      return [];
+    }
+    const raw = fs.readFileSync(REQUESTS_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as InterestRequest[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeRequestsToDisk(requests: InterestRequest[]) {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(REQUESTS_FILE, JSON.stringify(requests, null, 2), "utf-8");
+  } catch {
+    // Fallback gracefully on read-only environments
+  }
+}
