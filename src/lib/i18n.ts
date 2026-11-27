@@ -2,10 +2,10 @@ import { Biodata, Language } from "@/types/biodata";
 
 export const translations = {
   brand: {
-    name: { bn: "নিকাহ্‌ পথ", en: "NikahPath" },
+    name: { bn: "হালাল আমানত", en: "Halal Amanat" },
     tagline: {
-      bn: "দ্বীনদার পাত্র-পাত্রীর বিশ্বস্ত ম্যাট্রিমনি",
-      en: "Trusted Islamic Matrimony & Biodata Platform",
+      bn: "NikahPath • দ্বীনদার পাত্র-পাত্রীর বিশ্বস্ত ম্যাট্রিমনি",
+      en: "NikahPath • Trusted Islamic Matrimony & Biodata Platform",
     },
   },
   nav: {
@@ -59,7 +59,7 @@ export const translations = {
     privacyFirst: { bn: "১০০% অভিভাবক-কেন্দ্রিক নিরাপত্তা", en: "100% Guardian-Verified Privacy" },
   },
   howItWorks: {
-    title: { bn: "নিকাহ্‌ পথ যেভাবে কাজ করে", en: "How NikahPath Works" },
+    title: { bn: "হালাল আমানত যেভাবে কাজ করে", en: "How Halal Amanat Works" },
     subtitle: {
       bn: "শরীয়তের বিধান ও পারিবারিক সম্মানের সাথে মাত্র ৩টি সহজ ধাপে জীবনসঙ্গী খুঁজুন",
       en: "Find a compatible spouse in 3 respectful steps grounded in Islamic values",

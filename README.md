@@ -1,4 +1,4 @@
-# NikahPath (নিকাহ্‌ পথ)
+# Halal Amanat (হালাল আমানত) — NikahPath
 
 Islamic Matrimony & Biodata Platform built with Next.js (App Router), TypeScript, and Tailwind CSS. Supports both Groom (পাত্র) and Bride (পাত্রী) biodata creation, bilingual UI (Bangla & English), search & filtering, guardian contact privacy, and A4 print/PDF export.
 
