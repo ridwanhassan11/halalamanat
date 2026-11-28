@@ -12,6 +12,7 @@ export const translations = {
     home: { bn: "হোম", en: "Home" },
     browse: { bn: "বায়োডাটা খুঁজুন", en: "Browse Biodatas" },
     create: { bn: "বায়োডাটা তৈরি করুন", en: "Create Biodata" },
+    packages: { bn: "প্যাকেজ", en: "Packages" },
     dashboard: { bn: "আমার ড্যাশবোর্ড", en: "My Dashboard" },
     guide: { bn: "নির্দেশিকা", en: "Guide" },
   },

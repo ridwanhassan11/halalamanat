@@ -347,10 +347,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (res.status === 401) {
       throw new Error("AUTH_REQUIRED");
     }
+    if (res.status === 402) {
+      throw new Error("NO_CREDITS");
+    }
     let contact: GuardianContactInfo | null = null;
     if (res.ok) {
       const json = await res.json();
       contact = json.contact || null;
+      if (typeof json.credits === "number") {
+        setUser((prev) =>
+          prev
+            ? {
+                ...prev,
+                credits: json.credits,
+                unlockedBiodataIds:
+                  json.unlockedBiodataIds ?? prev.unlockedBiodataIds,
+              }
+            : prev
+        );
+      }
     } else {
       const localList = readLocalJson<Biodata[]>(LS_USER_BIODATAS, []);
       const localMatch = localList.find((b) => b.id === biodataId);
@@ -385,9 +400,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (res.status === 401) {
       throw new Error("AUTH_REQUIRED");
     }
+    if (res.status === 402) {
+      throw new Error("NO_CREDITS");
+    }
     if (!res.ok) throw new Error("Failed to send request");
     const json = await res.json();
     const created: InterestRequest = json.request;
+    if (typeof json.credits === "number") {
+      setUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              credits: json.credits,
+              unlockedBiodataIds:
+                json.unlockedBiodataIds ?? prev.unlockedBiodataIds,
+            }
+          : prev
+      );
+    }
     setSentRequests((prev) => {
       const next = [created, ...prev];
       writeLocalJson(LS_SENT_REQUESTS, next);

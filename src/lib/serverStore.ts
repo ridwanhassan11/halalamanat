@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Biodata, InterestRequest, UserAccount } from "@/types/biodata";
+import { Biodata, InterestRequest, PaymentOrder, UserAccount } from "@/types/biodata";
 import { SEED_BIODATAS } from "@/data/seedBiodatas";
 
 // On Vercel serverless, process.cwd() is read-only; /tmp is writable per instance.
@@ -10,6 +10,7 @@ const DATA_DIR = process.env.VERCEL
 const BIODATAS_FILE = path.join(DATA_DIR, "biodatas.json");
 const REQUESTS_FILE = path.join(DATA_DIR, "requests.json");
 const USERS_FILE = path.join(DATA_DIR, "users.json");
+const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -101,6 +102,30 @@ export function writeUsersToDisk(users: UserAccount[]) {
   try {
     ensureDataDir();
     fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), "utf-8");
+  } catch {
+    // Fallback gracefully
+  }
+}
+
+export function readOrdersFromDisk(): PaymentOrder[] {
+  try {
+    ensureDataDir();
+    if (!fs.existsSync(ORDERS_FILE)) {
+      fs.writeFileSync(ORDERS_FILE, JSON.stringify([], null, 2), "utf-8");
+      return [];
+    }
+    const raw = fs.readFileSync(ORDERS_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as PaymentOrder[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeOrdersToDisk(orders: PaymentOrder[]) {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(ORDERS_FILE, JSON.stringify(orders, null, 2), "utf-8");
   } catch {
     // Fallback gracefully
   }

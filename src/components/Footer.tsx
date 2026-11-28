@@ -43,6 +43,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/packages" className="hover:text-goldLight">
+                  {t(translations.nav.packages, lang)}
+                </Link>
+              </li>
+              <li>
                 <Link href="/guide" className="hover:text-goldLight">
                   {t(translations.nav.guide, lang)}
                 </Link>

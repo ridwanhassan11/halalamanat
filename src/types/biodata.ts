@@ -46,6 +46,8 @@ export interface UserAccount {
   phone: string;
   role: UserRole;
   passwordHash: string;
+  credits?: number;
+  unlockedBiodataIds?: string[];
   createdAt: string;
 }
 
@@ -56,6 +58,24 @@ export interface PublicUser {
   phone: string;
   role: UserRole;
   isAdmin?: boolean;
+  credits?: number;
+  unlockedBiodataIds?: string[];
+}
+
+export interface PaymentOrder {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  packageId: string;
+  packageName: string;
+  credits: number;
+  amountBdt: number;
+  paymentMethod: "bkash" | "nagad" | "rocket";
+  senderNumber: string;
+  transactionId: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
 }
 
 export interface Biodata {

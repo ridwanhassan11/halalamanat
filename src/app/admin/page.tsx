@@ -4,12 +4,13 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
-import { ApprovalStatus, Biodata } from "@/types/biodata";
+import { ApprovalStatus, Biodata, PaymentOrder } from "@/types/biodata";
 import { getAgeFromBirthYear, t, translations } from "@/lib/i18n";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Coins,
   Eye,
   LogOut,
   RefreshCw,
@@ -48,6 +49,8 @@ function AdminContent() {
   const oauthError = searchParams.get("error");
 
   const [adminList, setAdminList] = useState<Biodata[]>([]);
+  const [orderList, setOrderList] = useState<PaymentOrder[]>([]);
+  const [adminSection, setAdminSection] = useState<"biodatas" | "orders">("biodatas");
   const [loadingList, setLoadingList] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
   const [filterTab, setFilterTab] = useState<"pending" | "approved" | "rejected" | "all">("pending");
@@ -66,19 +69,48 @@ function AdminContent() {
     if (!user?.isAdmin) return;
     setLoadingList(true);
     try {
-      const res = await fetch("/api/biodatas?scope=admin", {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const json = await res.json();
+      const [bioRes, ordRes] = await Promise.all([
+        fetch("/api/biodatas?scope=admin", { cache: "no-store" }),
+        fetch("/api/packages/orders", { cache: "no-store" }),
+      ]);
+      if (bioRes.ok) {
+        const json = await bioRes.json();
         if (Array.isArray(json.biodatas)) {
           setAdminList(json.biodatas);
+        }
+      }
+      if (ordRes.ok) {
+        const ordJson = await ordRes.json();
+        if (Array.isArray(ordJson.orders)) {
+          setOrderList(ordJson.orders);
         }
       }
     } finally {
       setLoadingList(false);
     }
   }, [user?.isAdmin]);
+
+  const handleOrderModerate = async (
+    orderId: string,
+    status: "approved" | "rejected"
+  ) => {
+    setActionId(orderId);
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setOrderList((prev) =>
+          prev.map((o) => (o.id === orderId ? json.order : o))
+        );
+      }
+    } finally {
+      setActionId(null);
+    }
+  };
 
   useEffect(() => {
     fetchAdminBiodatas();
@@ -242,6 +274,111 @@ function AdminContent() {
         </button>
       </div>
 
+      {/* Top Admin Section Switcher */}
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-emeraldDeep/10 pb-4">
+        <button
+          type="button"
+          onClick={() => setAdminSection("biodatas")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+            adminSection === "biodatas"
+              ? "bg-emeraldDeep text-white shadow-sm"
+              : "bg-white text-ink hover:bg-emeraldSoft"
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4" />
+          {lang === "bn"
+            ? `বায়োডাটা রিভিউ (${pendingCount})`
+            : `Biodata Review (${pendingCount})`}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAdminSection("orders")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition ${
+            adminSection === "orders"
+              ? "bg-goldAccent text-white shadow-sm"
+              : "bg-white text-ink hover:bg-goldLight/60"
+          }`}
+        >
+          <Coins className="h-4 w-4" />
+          {lang === "bn"
+            ? `প্যাকেজ পেমেন্ট অনুমোদন (${orderList.filter((o) => o.status === "pending").length})`
+            : `Package Orders (${orderList.filter((o) => o.status === "pending").length})`}
+        </button>
+      </div>
+
+      {adminSection === "orders" ? (
+        <div className="mt-6 space-y-3">
+          {orderList.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-emeraldDeep/25 bg-white p-12 text-center text-sm text-mutedInk">
+              {lang === "bn"
+                ? "কোনো প্যাকেজ পেমেন্ট অনুরোধ নেই।"
+                : "No package payment orders yet."}
+            </div>
+          ) : (
+            orderList.map((ord) => (
+              <div
+                key={ord.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-emeraldDeep/15 bg-white p-5 shadow-sm sm:flex-row sm:items-center"
+              >
+                <div className="space-y-1 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-emeraldSoft px-2.5 py-0.5 font-bold text-emeraldDeep">
+                      {ord.packageName} ({ord.credits}{" "}
+                      {lang === "bn" ? "ক্রেডিট" : "credits"})
+                    </span>
+                    <span className="font-bold text-ink">৳{ord.amountBdt}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-bold ${
+                        ord.status === "approved"
+                          ? "bg-emerald-100 text-emerald-800"
+                          : ord.status === "rejected"
+                            ? "bg-red-100 text-red-700"
+                            : "bg-amber-100 text-amber-800"
+                      }`}
+                    >
+                      {ord.status}
+                    </span>
+                  </div>
+                  <p className="text-sm font-bold text-ink">
+                    {ord.userName} ({ord.userEmail})
+                  </p>
+                  <p className="text-mutedInk">
+                    {ord.paymentMethod.toUpperCase()} • {ord.senderNumber} • TrxID:{" "}
+                    <span className="font-mono font-bold text-ink">
+                      {ord.transactionId}
+                    </span>
+                  </p>
+                </div>
+
+                {ord.status === "pending" && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={actionId === ord.id}
+                      onClick={() => handleOrderModerate(ord.id, "approved")}
+                      className="inline-flex items-center gap-1 rounded-xl bg-emeraldDeep px-4 py-2 text-xs font-bold text-white hover:bg-emeraldDark"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      {lang === "bn" ? "অ্যাপ্রুভ ও ক্রেডিট দিন" : "Approve & Credit"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionId === ord.id}
+                      onClick={() => handleOrderModerate(ord.id, "rejected")}
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-200 px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50"
+                    >
+                      <XCircle className="h-4 w-4" />
+                      {lang === "bn" ? "বাতিল" : "Reject"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
+        <>
       {/* Filter Tabs */}
       <div className="mt-6 flex flex-wrap gap-2">
         {[
@@ -495,6 +632,8 @@ function AdminContent() {
           })
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

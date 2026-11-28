@@ -9,6 +9,7 @@ import {
   BadgeCheck,
   Bookmark,
   Check,
+  Coins,
   Copy,
   Edit3,
   HeartHandshake,
@@ -94,6 +95,12 @@ export default function BiodataDetailPage({
     guardianPhone: biodata.guardianPhone,
     guardianEmail: biodata.guardianEmail,
   };
+
+  const isUnlockedOrFree =
+    Boolean(user?.isAdmin) ||
+    Boolean(user && biodata.ownerUserId === user.id) ||
+    Boolean(user?.unlockedBiodataIds?.includes(biodata.id));
+  const hasCredits = isUnlockedOrFree || (user?.credits ?? 0) >= 1;
 
   const handleCopyLink = async () => {
     try {
@@ -372,18 +379,55 @@ export default function BiodataDetailPage({
                   </div>
                 )}
               </div>
+            ) : !hasCredits ? (
+              <div className="no-print mt-3 space-y-3">
+                <div className="flex items-start gap-2.5 rounded-xl border border-goldAccent/30 bg-goldLight/40 p-3.5 text-xs leading-relaxed text-ink">
+                  <Coins className="mt-0.5 h-4 w-4 shrink-0 text-goldAccent" />
+                  <div>
+                    <p className="font-bold text-emeraldDark">
+                      {lang === "bn"
+                        ? "যোগাযোগ করতে প্যাকেজ কিনুন"
+                        : "Purchase a Package to Contact"}
+                    </p>
+                    <p className="mt-1 text-mutedInk">
+                      {lang === "bn"
+                        ? "সুরক্ষার জন্য অভিভাবকের নম্বর দেখতে ১টি ক্রেডিট প্রয়োজন (১টি মাত্র ১০০ টাকা, ৫টি ৩৫০ টাকা)।"
+                        : "Viewing a guardian's contact requires 1 credit (starts at ৳100 for 1 or ৳350 for 5)."}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/packages"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-goldAccent px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-goldAccent/90"
+                >
+                  <Coins className="h-4 w-4" />
+                  {lang === "bn"
+                    ? "প্যাকেজ দেখুন ও কিনুন"
+                    : "View & Buy Packages"}
+                </Link>
+              </div>
             ) : (
               <div className="mt-3 space-y-3">
                 <div className="flex items-start gap-2.5 rounded-xl bg-parchment/70 p-3 text-xs text-mutedInk">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-goldAccent" />
                   <span>
-                    {lang === "bn"
-                      ? "পারিবারিক নিরাপত্তার জন্য অভিভাবকের ফোন নম্বর সুরক্ষিত আছে। প্রস্তাব পাঠিয়ে অথবা সরাসরি নম্বর দেখুন।"
-                      : "Guardian contact details are protected. Send an interest request or reveal contact respectfully."}
+                    {isUnlockedOrFree
+                      ? lang === "bn"
+                        ? "আপনি এটি দেখতে পারবেন (কোনো অতিরিক্ত ক্রেডিট লাগবে না)।"
+                        : "You can view this contact with no extra credit."
+                      : lang === "bn"
+                        ? `যোগাযোগ দেখতে ১টি ক্রেডিট খরচ হবে (আপনার ক্রেডিট: ${user.credits ?? 0})।`
+                        : `Uses 1 credit to reveal contact (Your credits: ${user.credits ?? 0}).`}
                   </span>
                 </div>
                 {contactError && (
-                  <p className="text-xs font-semibold text-red-600">{contactError}</p>
+                  <p className="text-xs font-semibold text-red-600">
+                    {contactError === "NO_CREDITS"
+                      ? lang === "bn"
+                        ? "আপনার ক্রেডিট শেষ হয়ে গেছে। অনুগ্রহ করে প্যাকেজ কিনুন।"
+                        : "You have no credits left. Please buy a package."
+                      : contactError}
+                  </p>
                 )}
                 <button
                   type="button"

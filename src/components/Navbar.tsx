@@ -7,6 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { translations, t } from "@/lib/i18n";
 import {
   BookOpen,
+  Coins,
   FilePlus2,
   Globe,
   Home,
@@ -30,6 +31,7 @@ export default function Navbar() {
     { href: "/", label: t(translations.nav.home, lang), icon: Home },
     { href: "/biodatas", label: t(translations.nav.browse, lang), icon: Search },
     { href: "/create", label: t(translations.nav.create, lang), icon: FilePlus2 },
+    { href: "/packages", label: t(translations.nav.packages, lang), icon: Coins },
     { href: "/guide", label: t(translations.nav.guide, lang), icon: BookOpen },
     {
       href: "/dashboard",
@@ -118,6 +120,13 @@ export default function Navbar() {
 
           {user ? (
             <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                href="/packages"
+                className="flex items-center gap-1 rounded-lg border border-goldAccent/30 bg-goldLight/60 px-2.5 py-1.5 text-xs font-bold text-emeraldDark hover:bg-goldLight"
+              >
+                <Coins className="h-3.5 w-3.5 text-goldAccent" />
+                <span>{user.isAdmin ? "∞" : user.credits ?? 0}</span>
+              </Link>
               <Link
                 href="/dashboard"
                 className="flex items-center gap-1.5 rounded-lg bg-emeraldSoft px-3 py-1.5 text-xs font-bold text-emeraldDeep"
