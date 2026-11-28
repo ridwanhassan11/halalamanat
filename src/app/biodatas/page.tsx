@@ -16,7 +16,7 @@ import BiodataCard from "@/components/BiodataCard";
 import { Filter, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 
 function BrowseContent() {
-  const { lang, biodatas, loading } = useApp();
+  const { lang, approvedBiodatas, loading } = useApp();
   const searchParams = useSearchParams();
 
   const [keyword, setKeyword] = useState("");
@@ -39,6 +39,7 @@ function BrowseContent() {
   const [prayerOnlyFive, setPrayerOnlyFive] = useState<boolean>(false);
   const [minAge, setMinAge] = useState<number>(18);
   const [maxAge, setMaxAge] = useState<number>(45);
+  const [sortBy, setSortBy] = useState<"newest" | "age_asc" | "age_desc">("newest");
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
 
   useEffect(() => {
@@ -78,10 +79,11 @@ function BrowseContent() {
     setPrayerOnlyFive(false);
     setMinAge(18);
     setMaxAge(45);
+    setSortBy("newest");
   };
 
   const filtered = useMemo(() => {
-    return biodatas.filter((b) => {
+    const list = approvedBiodatas.filter((b) => {
       if (typeFilter !== "all" && b.type !== typeFilter) return false;
       if (maritalFilter !== "all" && b.maritalStatus !== maritalFilter)
         return false;
@@ -131,8 +133,18 @@ function BrowseContent() {
 
       return true;
     });
+
+    if (sortBy === "age_asc") {
+      return [...list].sort((a, b) => b.birthYear - a.birthYear);
+    }
+    if (sortBy === "age_desc") {
+      return [...list].sort((a, b) => a.birthYear - b.birthYear);
+    }
+    return [...list].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
   }, [
-    biodatas,
+    approvedBiodatas,
     typeFilter,
     maritalFilter,
     divisionFilter,
@@ -143,6 +155,7 @@ function BrowseContent() {
     minAge,
     maxAge,
     keyword,
+    sortBy,
   ]);
 
   return (
@@ -160,14 +173,35 @@ function BrowseContent() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowFiltersMobile(!showFiltersMobile)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-emeraldDeep/20 bg-white px-4 py-2.5 text-sm font-semibold text-emeraldDeep lg:hidden"
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          {lang === "bn" ? "ফিল্টার দেখুন" : "Toggle Filters"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as "newest" | "age_asc" | "age_desc")
+            }
+            aria-label="Sort biodatas"
+            className="rounded-xl border border-emeraldDeep/20 bg-white px-3.5 py-2 text-xs font-semibold text-emeraldDeep focus:border-emeraldDeep focus:outline-none"
+          >
+            <option value="newest">
+              {lang === "bn" ? "সাজান: সর্বশেষ আগে" : "Sort: Newest First"}
+            </option>
+            <option value="age_asc">
+              {lang === "bn" ? "বয়স: কম থেকে বেশি" : "Age: Youngest First"}
+            </option>
+            <option value="age_desc">
+              {lang === "bn" ? "বয়স: বেশি থেকে কম" : "Age: Oldest First"}
+            </option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowFiltersMobile(!showFiltersMobile)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-emeraldDeep/20 bg-white px-4 py-2 text-xs font-semibold text-emeraldDeep lg:hidden"
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            {lang === "bn" ? "ফিল্টার দেখুন" : "Toggle Filters"}
+          </button>
+        </div>
       </div>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-4">

@@ -172,7 +172,7 @@ function CreateBiodataContent() {
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch {}
-        router.push(`/biodatas/${created.id}`);
+        router.push(`/dashboard?submitted=pending&no=${encodeURIComponent(created.biodataNumber)}`);
       }
     } catch {
       setErrorMsg(

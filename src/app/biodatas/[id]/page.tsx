@@ -13,10 +13,12 @@ import {
   Edit3,
   HeartHandshake,
   Lock,
+  LogIn,
   Mail,
   Phone,
   Printer,
   Send,
+  UserPlus,
 } from "lucide-react";
 
 function InfoRow({ label, value }: { label: string; value?: string | number | boolean }) {
@@ -37,11 +39,13 @@ export default function BiodataDetailPage({
   const { id } = use(params);
   const {
     lang,
+    user,
     biodatas,
     isShortlisted,
     toggleShortlist,
     revealedContactIds,
-    markContactRevealed,
+    revealedContacts,
+    revealGuardianContact,
     sendInterestRequest,
   } = useApp();
 
@@ -49,11 +53,13 @@ export default function BiodataDetailPage({
 
   const [copied, setCopied] = useState(false);
   const [showProposalModal, setShowProposalModal] = useState(false);
-  const [senderName, setSenderName] = useState("");
-  const [senderPhone, setSenderPhone] = useState("");
+  const [senderName, setSenderName] = useState(user?.name || "");
+  const [senderPhone, setSenderPhone] = useState(user?.phone || "");
   const [senderBiodataNo, setSenderBiodataNo] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [revealing, setRevealing] = useState(false);
+  const [contactError, setContactError] = useState("");
   const [sentSuccess, setSentSuccess] = useState(false);
 
   if (!biodata) {
@@ -76,7 +82,18 @@ export default function BiodataDetailPage({
   const isGroom = biodata.type === "groom";
   const age = getAgeFromBirthYear(biodata.birthYear);
   const saved = isShortlisted(biodata.id);
-  const contactRevealed = revealedContactIds.includes(biodata.id);
+  const contactFromServer = revealedContacts[biodata.id];
+  const contactRevealed =
+    Boolean(user) &&
+    (Boolean(contactFromServer) ||
+      (revealedContactIds.includes(biodata.id) && Boolean(biodata.guardianPhone)));
+
+  const displayContact = contactFromServer || {
+    guardianName: biodata.guardianName,
+    guardianRelation: biodata.guardianRelation,
+    guardianPhone: biodata.guardianPhone,
+    guardianEmail: biodata.guardianEmail,
+  };
 
   const handleCopyLink = async () => {
     try {
@@ -88,10 +105,31 @@ export default function BiodataDetailPage({
     }
   };
 
+  const handleDirectReveal = async () => {
+    setContactError("");
+    setRevealing(true);
+    try {
+      await revealGuardianContact(biodata.id);
+    } catch (err) {
+      setContactError(
+        err instanceof Error ? err.message : "Could not reveal contact"
+      );
+    } finally {
+      setRevealing(false);
+    }
+  };
+
+  const handleOpenProposalModal = () => {
+    setSenderName((prev) => prev || user?.name || "");
+    setSenderPhone((prev) => prev || user?.phone || "");
+    setShowProposalModal(true);
+  };
+
   const handleProposalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!senderName.trim() || !senderPhone.trim()) return;
     setSending(true);
+    setContactError("");
     try {
       await sendInterestRequest({
         biodataId: biodata.id,
@@ -101,8 +139,13 @@ export default function BiodataDetailPage({
         senderBiodataNumber: senderBiodataNo,
         message,
       });
+      await revealGuardianContact(biodata.id).catch(() => null);
       setSentSuccess(true);
       setShowProposalModal(false);
+    } catch (err) {
+      setContactError(
+        err instanceof Error ? err.message : "Failed to send proposal"
+      );
     } finally {
       setSending(false);
     }
@@ -147,13 +190,15 @@ export default function BiodataDetailPage({
               : t(translations.biodataLabels.copyLink, lang)}
           </button>
 
-          <Link
-            href={`/create?edit=${biodata.id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emeraldDeep/20 bg-white px-3.5 py-2 text-xs font-semibold text-emeraldDeep hover:bg-emeraldSoft"
-          >
-            <Edit3 className="h-4 w-4" />
-            {t(translations.biodataLabels.editBiodata, lang)}
-          </Link>
+          {user && (
+            <Link
+              href={`/create?edit=${biodata.id}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emeraldDeep/20 bg-white px-3.5 py-2 text-xs font-semibold text-emeraldDeep hover:bg-emeraldSoft"
+            >
+              <Edit3 className="h-4 w-4" />
+              {t(translations.biodataLabels.editBiodata, lang)}
+            </Link>
+          )}
 
           <button
             type="button"
@@ -235,11 +280,13 @@ export default function BiodataDetailPage({
               </div>
               <div className="flex justify-between">
                 <span className="text-white/75">{t(translations.biodataLabels.height, lang)}</span>
-                <span className="font-semibold">{biodata.height}</span>
+                <span className="font-semibold">{biodata.height || "—"}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-white/75">{t(translations.biodataLabels.weight, lang)}</span>
-                <span className="font-semibold">{biodata.weightKg} kg</span>
+                <span className="font-semibold">
+                  {biodata.weightKg ? `${biodata.weightKg} kg` : "—"}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-white/75">{t(translations.biodataLabels.complexion, lang)}</span>
@@ -254,14 +301,46 @@ export default function BiodataDetailPage({
             </div>
           </div>
 
-          {/* Guardian Contact Box */}
+          {/* Guardian Contact Box (Strictly Sign-In Protected) */}
           <div className="print-card rounded-2xl border border-emeraldDeep/15 bg-white p-5 shadow-sm">
             <h2 className="flex items-center gap-2 text-base font-bold text-emeraldDeep">
               <Phone className="h-4 w-4 text-goldAccent" />
               {t(translations.biodataLabels.guardianContact, lang)}
             </h2>
 
-            {contactRevealed ? (
+            {!user ? (
+              <div className="no-print mt-3 space-y-3">
+                <div className="flex items-start gap-2.5 rounded-xl border border-goldAccent/30 bg-goldLight/40 p-3.5 text-xs leading-relaxed text-ink">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-goldAccent" />
+                  <div>
+                    <p className="font-bold text-emeraldDark">
+                      {lang === "bn"
+                        ? "যোগাযোগ করতে সাইন ইন করুন"
+                        : "Sign In Required to Contact"}
+                    </p>
+                    <p className="mt-1 text-mutedInk">
+                      {lang === "bn"
+                        ? "আপনি লগইন ছাড়াই বায়োডাটার সব তথ্য দেখতে পারবেন। কিন্তু অভিভাবকের মোবাইল নম্বর দেখতে ও বিয়ের প্রস্তাব পাঠাতে অবশ্যই সাইন ইন করতে হবে।"
+                        : "You can view all biodata details without signing in, but you must sign in to view guardian contact details or send a proposal."}
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(`/biodatas/${biodata.id}`)}`}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emeraldDeep px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emeraldDark"
+                >
+                  <LogIn className="h-4 w-4" />
+                  {lang === "bn" ? "সাইন ইন করুন" : "Sign In to Contact"}
+                </Link>
+                <Link
+                  href={`/register?redirect=${encodeURIComponent(`/biodatas/${biodata.id}`)}`}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-emeraldDeep/25 bg-white px-4 py-2 text-xs font-semibold text-emeraldDeep hover:bg-emeraldSoft"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  {lang === "bn" ? "নতুন অ্যাকাউন্ট খুলুন" : "Create Free Account"}
+                </Link>
+              </div>
+            ) : contactRevealed ? (
               <div className="mt-4 space-y-2.5 rounded-xl bg-emeraldSoft/70 p-4 text-sm">
                 {sentSuccess && (
                   <p className="mb-2 text-xs font-bold text-emeraldDeep">
@@ -274,22 +353,22 @@ export default function BiodataDetailPage({
                   <span className="text-xs text-mutedInk">
                     {lang === "bn" ? "অভিভাবকের নাম" : "Guardian"}:
                   </span>
-                  <p className="font-bold text-ink">{biodata.guardianName}</p>
+                  <p className="font-bold text-ink">{displayContact.guardianName}</p>
                 </div>
                 <div>
                   <span className="text-xs text-mutedInk">
                     {lang === "bn" ? "সম্পর্ক" : "Relation"}:
                   </span>
-                  <p className="font-medium text-ink">{biodata.guardianRelation}</p>
+                  <p className="font-medium text-ink">{displayContact.guardianRelation}</p>
                 </div>
                 <div className="flex items-center gap-2 pt-1 font-bold text-emeraldDeep">
                   <Phone className="h-4 w-4" />
-                  <span>{biodata.guardianPhone}</span>
+                  <span>{displayContact.guardianPhone}</span>
                 </div>
-                {biodata.guardianEmail && (
+                {displayContact.guardianEmail && (
                   <div className="flex items-center gap-2 text-xs text-ink">
                     <Mail className="h-3.5 w-3.5 text-emeraldDeep" />
-                    <span>{biodata.guardianEmail}</span>
+                    <span>{displayContact.guardianEmail}</span>
                   </div>
                 )}
               </div>
@@ -299,13 +378,16 @@ export default function BiodataDetailPage({
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-goldAccent" />
                   <span>
                     {lang === "bn"
-                      ? "পারিবারিক নিরাপত্তার জন্য অভিভাবকের ফোন নম্বর লুকানো আছে। প্রস্তাব পাঠিয়ে অথবা সরাসরি অনুমতি নিয়ে নম্বর দেখুন।"
+                      ? "পারিবারিক নিরাপত্তার জন্য অভিভাবকের ফোন নম্বর সুরক্ষিত আছে। প্রস্তাব পাঠিয়ে অথবা সরাসরি নম্বর দেখুন।"
                       : "Guardian contact details are protected. Send an interest request or reveal contact respectfully."}
                   </span>
                 </div>
+                {contactError && (
+                  <p className="text-xs font-semibold text-red-600">{contactError}</p>
+                )}
                 <button
                   type="button"
-                  onClick={() => setShowProposalModal(true)}
+                  onClick={handleOpenProposalModal}
                   className="no-print flex w-full items-center justify-center gap-2 rounded-xl bg-goldAccent px-4 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-goldAccent/90"
                 >
                   <Send className="h-3.5 w-3.5" />
@@ -313,12 +395,17 @@ export default function BiodataDetailPage({
                 </button>
                 <button
                   type="button"
-                  onClick={() => markContactRevealed(biodata.id)}
-                  className="no-print w-full text-center text-xs font-semibold text-emeraldDeep hover:underline"
+                  disabled={revealing}
+                  onClick={handleDirectReveal}
+                  className="no-print w-full text-center text-xs font-semibold text-emeraldDeep hover:underline disabled:opacity-60"
                 >
-                  {lang === "bn"
-                    ? "সরাসরি নম্বর দেখুন"
-                    : "Reveal Contact Directly"}
+                  {revealing
+                    ? lang === "bn"
+                      ? "লোড হচ্ছে..."
+                      : "Loading..."
+                    : lang === "bn"
+                      ? "সরাসরি নম্বর দেখুন"
+                      : "Reveal Contact Directly"}
                 </button>
               </div>
             )}
@@ -437,7 +524,7 @@ export default function BiodataDetailPage({
       </div>
 
       {/* Proposal Modal */}
-      {showProposalModal && (
+      {showProposalModal && user && (
         <div className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-emeraldDeep">
@@ -486,7 +573,6 @@ export default function BiodataDetailPage({
                   type="text"
                   value={senderBiodataNo}
                   onChange={(e) => setSenderBiodataNo(e.target.value)}
-                  placeholder="NP-1001"
                   className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm"
                 />
               </div>

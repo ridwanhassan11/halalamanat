@@ -1,14 +1,36 @@
 import { NextResponse } from "next/server";
-import { readBiodatasFromDisk, writeBiodatasToDisk } from "@/lib/serverStore";
+import { getSessionUser } from "@/lib/auth";
+import {
+  readBiodatasFromDisk,
+  sanitizeBiodataForPublic,
+  writeBiodatasToDisk,
+} from "@/lib/serverStore";
 import { Biodata } from "@/types/biodata";
 
-export async function GET() {
-  const biodatas = readBiodatasFromDisk();
+export async function GET(req: Request) {
+  const user = await getSessionUser();
+  const { searchParams } = new URL(req.url);
+  const scope = searchParams.get("scope");
+
+  const all = readBiodatasFromDisk();
+  const visible = all.filter((b) => {
+    const status = b.approvalStatus || "pending";
+    if (user?.isAdmin && scope === "admin") return true;
+    if (user && scope === "mine") return b.ownerUserId === user.id;
+    if (status === "approved") return true;
+    if (user && b.ownerUserId === user.id) return true;
+    return false;
+  });
+
+  const biodatas = visible.map((b) =>
+    sanitizeBiodataForPublic(b, Boolean(user))
+  );
   return NextResponse.json({ biodatas });
 }
 
 export async function POST(req: Request) {
   try {
+    const user = await getSessionUser();
     const body = (await req.json()) as Partial<Biodata>;
     const biodatas = readBiodatasFromDisk();
 
@@ -21,9 +43,12 @@ export async function POST(req: Request) {
       ...(body as Biodata),
       id,
       biodataNumber,
+      ownerUserId: user?.id || body.ownerUserId,
+      approvalStatus: "pending",
+      rejectionReason: undefined,
+      verified: false,
       createdAt: now,
       updatedAt: now,
-      verified: false,
     };
 
     const updated = [newBiodata, ...biodatas];

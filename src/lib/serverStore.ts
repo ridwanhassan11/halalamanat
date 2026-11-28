@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Biodata, InterestRequest } from "@/types/biodata";
+import { Biodata, InterestRequest, UserAccount } from "@/types/biodata";
 import { SEED_BIODATAS } from "@/data/seedBiodatas";
 
 // On Vercel serverless, process.cwd() is read-only; /tmp is writable per instance.
@@ -9,11 +9,25 @@ const DATA_DIR = process.env.VERCEL
   : path.join(process.cwd(), "data");
 const BIODATAS_FILE = path.join(DATA_DIR, "biodatas.json");
 const REQUESTS_FILE = path.join(DATA_DIR, "requests.json");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
+}
+
+export function sanitizeBiodataForPublic(
+  b: Biodata,
+  isAuthenticated: boolean
+): Biodata {
+  if (isAuthenticated) return b;
+  return {
+    ...b,
+    guardianName: "",
+    guardianPhone: "",
+    guardianEmail: "",
+  };
 }
 
 export function readBiodatasFromDisk(): Biodata[] {
@@ -40,7 +54,7 @@ export function writeBiodatasToDisk(biodatas: Biodata[]) {
     ensureDataDir();
     fs.writeFileSync(BIODATAS_FILE, JSON.stringify(biodatas, null, 2), "utf-8");
   } catch {
-    // Fallback gracefully on read-only environments; client localStorage preserves user entries
+    // Fallback gracefully on read-only environments
   }
 }
 
@@ -65,5 +79,29 @@ export function writeRequestsToDisk(requests: InterestRequest[]) {
     fs.writeFileSync(REQUESTS_FILE, JSON.stringify(requests, null, 2), "utf-8");
   } catch {
     // Fallback gracefully on read-only environments
+  }
+}
+
+export function readUsersFromDisk(): UserAccount[] {
+  try {
+    ensureDataDir();
+    if (!fs.existsSync(USERS_FILE)) {
+      fs.writeFileSync(USERS_FILE, JSON.stringify([], null, 2), "utf-8");
+      return [];
+    }
+    const raw = fs.readFileSync(USERS_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as UserAccount[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeUsersToDisk(users: UserAccount[]) {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), "utf-8");
+  } catch {
+    // Fallback gracefully
   }
 }

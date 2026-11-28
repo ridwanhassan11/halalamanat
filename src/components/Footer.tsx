@@ -29,7 +29,7 @@ export default function Footer() {
 
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider text-goldLight">
-              {lang === "bn" ? "দ্রুত লিংক" : "Quick Links"}
+              {lang === "bn" ? "গুরুত্বপূর্ণ লিংক" : "Important Links"}
             </h3>
             <ul className="mt-3 space-y-2 text-sm text-white/80">
               <li>
@@ -43,8 +43,23 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/guide" className="hover:text-goldLight">
+                  {t(translations.nav.guide, lang)}
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-goldLight">
+                  {lang === "bn" ? "গোপনীয়তা ও নীতিমালা" : "Privacy & Terms"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/dashboard" className="hover:text-goldLight">
                   {t(translations.nav.dashboard, lang)}
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin" className="hover:text-goldLight">
+                  {lang === "bn" ? "অ্যাডমিন প্যানেল" : "Admin Panel"}
                 </Link>
               </li>
             </ul>
@@ -57,14 +72,14 @@ export default function Footer() {
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-white/75">
               {lang === "bn"
-                ? "সকল যোগাযোগ পাত্র-পাত্রীর অভিভাবকের মাধ্যমে সম্পন্ন হয়। কোনো প্রকার ছবি বা অযাচিত তথ্য প্রকাশ না করেই পূর্ণাঙ্গ বায়োডাটা তৈরি করা যায়।"
-                : "All communication flows through guardians. Profiles prioritize privacy and Islamic modesty without requiring public photos."}
+                ? "বায়োডাটা সবাই দেখতে পারবেন, তবে অভিভাবকের যোগাযোগ নম্বর দেখতে ও প্রস্তাব পাঠাতে সাইন ইন বাধ্যতামূলক। ছবি ছাড়া সম্পূর্ণ পর্দাশীল উপায়ে বায়োডাটা তৈরি করা যায়।"
+                : "Biodatas are open to browse, while guardian contact details and proposals strictly require signing in. Profiles prioritize Islamic modesty with no public photos."}
             </p>
           </div>
         </div>
 
         <div className="mt-8 border-t border-white/10 pt-6 text-center text-xs text-white/60">
-          © {new Date().getFullYear()} {t(translations.brand.name, lang)} —{" "}
+          © {new Date().getFullYear()} {t(translations.brand.name, lang)} (NikahPath) —{" "}
           {lang === "bn"
             ? "বিয়ে হলো দ্বীনের অর্ধেক। আল্লাহ সকল উত্তম জুটিকে বরকত দান করুন।"
             : "Marriage is half of Deen. May Allah bless every righteous union."}

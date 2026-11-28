@@ -5,21 +5,24 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { translations, t } from "@/lib/i18n";
-import { getDistrictsByDivision, getThanasByDistrict } from "@/data/bdLocations";
+import { BD_DIVISIONS, getDistrictsByDivision, getThanasByDistrict } from "@/data/bdLocations";
 import { Division } from "@/types/biodata";
 import BiodataCard from "@/components/BiodataCard";
 import {
   ArrowRight,
   BookOpenCheck,
   FilePlus2,
+  FileText,
   HeartHandshake,
+  Lock,
+  MapPin,
   Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
 
 export default function HomePage() {
-  const { lang, biodatas } = useApp();
+  const { lang, approvedBiodatas } = useApp();
   const router = useRouter();
 
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -34,8 +37,8 @@ export default function HomePage() {
   const availableThanas =
     districtFilter === "all" ? [] : getThanasByDistrict(districtFilter);
 
-  const groomCount = biodatas.filter((b) => b.type === "groom").length;
-  const brideCount = biodatas.filter((b) => b.type === "bride").length;
+  const groomCount = approvedBiodatas.filter((b) => b.type === "groom").length;
+  const brideCount = approvedBiodatas.filter((b) => b.type === "bride").length;
 
   const handleQuickSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +51,7 @@ export default function HomePage() {
     router.push(`/biodatas?${params.toString()}`);
   };
 
-  const featured = biodatas.slice(0, 6);
+  const featured = approvedBiodatas.slice(0, 6);
 
   return (
     <div>
@@ -234,7 +237,7 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-7xl grid-cols-2 gap-4 px-4 sm:px-6 md:grid-cols-4 lg:px-8">
           <div className="rounded-2xl bg-ivory p-4 text-center">
             <div className="text-2xl font-bold text-emeraldDeep sm:text-3xl">
-              {biodatas.length}
+              {approvedBiodatas.length}
             </div>
             <div className="mt-1 text-xs font-medium text-mutedInk">
               {t(translations.stats.totalBiodatas, lang)}
@@ -353,6 +356,119 @@ export default function HomePage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      {/* Why Halal Amanat (4 Pillars) */}
+      <section className="py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="text-2xl font-bold text-emeraldDeep sm:text-3xl">
+              {lang === "bn"
+                ? "কেন হালাল আমানত (Halal Amanat)?"
+                : "Why Choose Halal Amanat?"}
+            </h2>
+            <p className="mt-2 text-sm text-mutedInk">
+              {lang === "bn"
+                ? "শরয়ী পর্দা, গোপনীয়তা ও সহজ অনুসন্ধানের সমন্বয়"
+                : "Built around Islamic modesty, guardian privacy, and comprehensive search"}
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-emeraldDeep/12 bg-white p-5 shadow-sm">
+              <ShieldCheck className="h-7 w-7 text-emeraldDeep" />
+              <h3 className="mt-3 text-base font-bold text-ink">
+                {lang === "bn" ? "পর্দাশীল ও ছবিবিহীন" : "Modest & Photo-Free"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-mutedInk">
+                {lang === "bn"
+                  ? "পাবলিক প্রোফাইলে ছবি বা গোপন নাম প্রকাশ না করেই সম্মানজনকভাবে পাত্র-পাত্রী খুঁজুন।"
+                  : "Browse respectfully without public photo exposure; names can also be kept private."}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emeraldDeep/12 bg-white p-5 shadow-sm">
+              <Lock className="h-7 w-7 text-goldAccent" />
+              <h3 className="mt-3 text-base font-bold text-ink">
+                {lang === "bn"
+                  ? "যোগাযোগে সাইন ইন সুরক্ষা"
+                  : "Sign-In Protected Contact"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-mutedInk">
+                {lang === "bn"
+                  ? "বায়োডাটা সবাই দেখতে পারবেন, কিন্তু অভিভাবকের নম্বর পেতে অবশ্যই সাইন ইন করতে হবে।"
+                  : "Anyone can browse profiles, while guardian contact requires signing in."}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emeraldDeep/12 bg-white p-5 shadow-sm">
+              <MapPin className="h-7 w-7 text-emeraldDeep" />
+              <h3 className="mt-3 text-base font-bold text-ink">
+                {lang === "bn"
+                  ? "৬৪ জেলা ও থানাভিত্তিক সার্চ"
+                  : "64 Districts & Thana Filter"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-mutedInk">
+                {lang === "bn"
+                  ? "বাংলাদেশের ৮ বিভাগ, ৬৪ জেলা ও প্রতিটি জেলার থানা/উপজেলা অনুযায়ী খুঁজুন।"
+                  : "Filter accurately across all 8 divisions, 64 districts, and thanas."}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-emeraldDeep/12 bg-white p-5 shadow-sm">
+              <FileText className="h-7 w-7 text-goldAccent" />
+              <h3 className="mt-3 text-base font-bold text-ink">
+                {lang === "bn" ? "A4 প্রিন্ট ও PDF সুবিধা" : "Instant PDF Export"}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-mutedInk">
+                {lang === "bn"
+                  ? "যেকোনো বায়োডাটা এক ক্লিকেই পরিষ্কার A4 ফরম্যাটে প্রিন্ট বা PDF সেভ করুন।"
+                  : "Download or print any biodata in a clean, formal A4 layout."}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Browse by 8 Divisions */}
+      <section className="border-t border-emeraldDeep/10 bg-white py-12">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="text-xl font-bold text-emeraldDeep sm:text-2xl">
+                {lang === "bn"
+                  ? "বিভাগ অনুযায়ী পাত্র-পাত্রী খুঁজুন"
+                  : "Browse by Division"}
+              </h2>
+              <p className="text-xs text-mutedInk">
+                {lang === "bn"
+                  ? "আপনার পছন্দের বিভাগে ক্লিক করে সরাসরি বায়োডাটা দেখুন"
+                  : "Jump directly to profiles in your preferred division"}
+              </p>
+            </div>
+            <Link
+              href="/guide"
+              className="text-xs font-semibold text-emeraldDeep hover:underline"
+            >
+              {lang === "bn"
+                ? "বিবাহ নির্দেশিকা ও FAQ পড়ুন →"
+                : "Read Marriage Guide & FAQ →"}
+            </Link>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+            {BD_DIVISIONS.map((div) => (
+              <Link
+                key={div.id}
+                href={`/biodatas?division=${div.id}`}
+                className="flex flex-col items-center justify-center rounded-xl border border-emeraldDeep/15 bg-ivory px-3 py-4 text-center text-sm font-bold text-emeraldDeep transition hover:border-emeraldDeep hover:bg-emeraldSoft"
+              >
+                <MapPin className="mb-1.5 h-4 w-4 text-goldAccent" />
+                <span>{div[lang]}</span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

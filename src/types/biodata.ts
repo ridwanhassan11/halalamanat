@@ -1,5 +1,7 @@
 export type GenderType = "groom" | "bride";
 export type Language = "bn" | "en";
+export type UserRole = "groom" | "bride" | "guardian";
+export type ApprovalStatus = "pending" | "approved" | "rejected";
 
 export type MaritalStatus =
   | "unmarried"
@@ -37,9 +39,31 @@ export type Division =
   | "rangpur"
   | "mymensingh";
 
+export interface UserAccount {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  passwordHash: string;
+  createdAt: string;
+}
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  isAdmin?: boolean;
+}
+
 export interface Biodata {
   id: string;
   biodataNumber: string;
+  ownerUserId?: string;
+  approvalStatus?: ApprovalStatus;
+  rejectionReason?: string;
   createdAt: string;
   updatedAt: string;
   verified?: boolean;
@@ -50,7 +74,7 @@ export interface Biodata {
   hideNamePublicly: boolean;
   maritalStatus: MaritalStatus;
   birthYear: number;
-  height: string; // e.g., "5' 7\""
+  height: string;
   weightKg: number;
   complexion: Complexion;
   bloodGroup: string;
@@ -125,9 +149,11 @@ export interface InterestRequest {
   id: string;
   biodataId: string;
   biodataNumber: string;
+  senderUserId?: string;
   senderName: string;
   senderPhone: string;
   senderBiodataNumber?: string;
   message: string;
+  status?: "pending" | "accepted" | "declined";
   createdAt: string;
 }

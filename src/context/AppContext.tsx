@@ -1,17 +1,52 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { Biodata, InterestRequest, Language } from "@/types/biodata";
+import {
+  ApprovalStatus,
+  Biodata,
+  InterestRequest,
+  Language,
+  PublicUser,
+  UserRole,
+} from "@/types/biodata";
 import { SEED_BIODATAS } from "@/data/seedBiodatas";
+
+export interface GuardianContactInfo {
+  guardianName: string;
+  guardianRelation: string;
+  guardianPhone: string;
+  guardianEmail: string;
+}
+
+interface RegisterPayload {
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: UserRole;
+}
 
 interface AppContextValue {
   lang: Language;
   setLang: (lang: Language) => void;
   toggleLang: () => void;
+  user: PublicUser | null;
+  authLoading: boolean;
+  login: (identifier: string, password: string) => Promise<PublicUser>;
+  register: (payload: RegisterPayload) => Promise<PublicUser>;
+  logout: () => Promise<void>;
   biodatas: Biodata[];
+  approvedBiodatas: Biodata[];
   loading: boolean;
   refreshBiodatas: () => Promise<void>;
-  createBiodata: (data: Omit<Biodata, "id" | "biodataNumber" | "createdAt" | "updatedAt">) => Promise<Biodata>;
+  moderateBiodata: (
+    id: string,
+    approvalStatus: ApprovalStatus,
+    rejectionReason?: string
+  ) => Promise<Biodata | null>;
+  createBiodata: (
+    data: Omit<Biodata, "id" | "biodataNumber" | "createdAt" | "updatedAt">
+  ) => Promise<Biodata>;
   updateBiodata: (id: string, data: Partial<Biodata>) => Promise<Biodata | null>;
   deleteBiodata: (id: string) => Promise<void>;
   myBiodataIds: string[];
@@ -19,9 +54,16 @@ interface AppContextValue {
   toggleShortlist: (id: string) => void;
   isShortlisted: (id: string) => boolean;
   sentRequests: InterestRequest[];
-  sendInterestRequest: (req: Omit<InterestRequest, "id" | "createdAt">) => Promise<InterestRequest>;
+  sendInterestRequest: (
+    req: Omit<InterestRequest, "id" | "createdAt" | "senderUserId" | "status">
+  ) => Promise<InterestRequest>;
+  updateRequestStatus: (
+    id: string,
+    status: "accepted" | "declined" | "pending"
+  ) => Promise<void>;
   revealedContactIds: string[];
-  markContactRevealed: (biodataId: string) => void;
+  revealedContacts: Record<string, GuardianContactInfo>;
+  revealGuardianContact: (biodataId: string) => Promise<GuardianContactInfo>;
 }
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
@@ -52,12 +94,17 @@ function writeLocalJson<T>(key: string, value: T) {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Language>("bn");
+  const [user, setUser] = useState<PublicUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [biodatas, setBiodatas] = useState<Biodata[]>(SEED_BIODATAS);
   const [loading, setLoading] = useState<boolean>(true);
   const [myBiodataIds, setMyBiodataIds] = useState<string[]>([]);
   const [shortlistIds, setShortlistIds] = useState<string[]>([]);
   const [sentRequests, setSentRequests] = useState<InterestRequest[]>([]);
   const [revealedContactIds, setRevealedContactIds] = useState<string[]>([]);
+  const [revealedContacts, setRevealedContacts] = useState<
+    Record<string, GuardianContactInfo>
+  >({});
 
   useEffect(() => {
     try {
@@ -75,13 +122,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const refreshBiodatas = useCallback(async () => {
     setLoading(true);
+    setAuthLoading(true);
     const localUserBiodatas = readLocalJson<Biodata[]>(LS_USER_BIODATAS, []);
     const localRequests = readLocalJson<InterestRequest[]>(LS_SENT_REQUESTS, []);
     try {
-      const [bioRes, reqRes] = await Promise.all([
+      const [meRes, bioRes, reqRes] = await Promise.all([
+        fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/biodatas", { cache: "no-store" }),
         fetch("/api/requests", { cache: "no-store" }),
       ]);
+
+      let activeUser: PublicUser | null = null;
+      if (meRes.ok) {
+        const meJson = await meRes.json();
+        activeUser = meJson.user || null;
+        setUser(activeUser);
+      }
+
       if (bioRes.ok) {
         const data = await bioRes.json();
         if (Array.isArray(data.biodatas)) {
@@ -90,11 +147,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             serverMap.set(item.id, item);
           }
           for (const localItem of localUserBiodatas) {
-            serverMap.set(localItem.id, localItem);
+            if (!serverMap.has(localItem.id)) {
+              serverMap.set(
+                localItem.id,
+                activeUser
+                  ? localItem
+                  : {
+                      ...localItem,
+                      guardianName: "",
+                      guardianPhone: "",
+                      guardianEmail: "",
+                    }
+              );
+            }
           }
           setBiodatas(Array.from(serverMap.values()));
         }
       }
+
       if (reqRes.ok) {
         const reqData = await reqRes.json();
         if (Array.isArray(reqData.requests)) {
@@ -102,8 +172,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           for (const r of reqData.requests as InterestRequest[]) {
             reqMap.set(r.id, r);
           }
-          for (const lr of localRequests) {
-            reqMap.set(lr.id, lr);
+          if (activeUser) {
+            for (const lr of localRequests) {
+              reqMap.set(lr.id, lr);
+            }
           }
           setSentRequests(Array.from(reqMap.values()));
         }
@@ -114,6 +186,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
     } finally {
       setLoading(false);
+      setAuthLoading(false);
     }
   }, []);
 
@@ -123,14 +196,50 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setLang = (newLang: Language) => {
     setLangState(newLang);
-    try {
-      localStorage.setItem(LS_LANG, newLang);
-    } catch {
-      // ignore
-    }
+    writeLocalJson(LS_LANG, newLang);
   };
 
   const toggleLang = () => setLang(lang === "bn" ? "en" : "bn");
+
+  const login = async (
+    identifier: string,
+    password: string
+  ): Promise<PublicUser> => {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, password }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Login failed");
+    }
+    setUser(json.user);
+    await refreshBiodatas();
+    return json.user as PublicUser;
+  };
+
+  const register = async (payload: RegisterPayload): Promise<PublicUser> => {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json.error || "Registration failed");
+    }
+    setUser(json.user);
+    await refreshBiodatas();
+    return json.user as PublicUser;
+  };
+
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    setUser(null);
+    setRevealedContacts({});
+    await refreshBiodatas();
+  };
 
   const createBiodata = async (
     data: Omit<Biodata, "id" | "biodataNumber" | "createdAt" | "updatedAt">
@@ -210,9 +319,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next = prev.includes(id)
         ? prev.filter((item) => item !== id)
         : [id, ...prev];
-      try {
-        localStorage.setItem(LS_SHORTLIST, JSON.stringify(next));
-      } catch {}
+      writeLocalJson(LS_SHORTLIST, next);
       return next;
     });
   };
@@ -223,21 +330,61 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setRevealedContactIds((prev) => {
       if (prev.includes(biodataId)) return prev;
       const next = [biodataId, ...prev];
-      try {
-        localStorage.setItem(LS_REVEALED, JSON.stringify(next));
-      } catch {}
+      writeLocalJson(LS_REVEALED, next);
       return next;
     });
   };
 
+  const revealGuardianContact = async (
+    biodataId: string
+  ): Promise<GuardianContactInfo> => {
+    if (!user) {
+      throw new Error("AUTH_REQUIRED");
+    }
+    const res = await fetch(`/api/biodatas/${biodataId}/contact`, {
+      cache: "no-store",
+    });
+    if (res.status === 401) {
+      throw new Error("AUTH_REQUIRED");
+    }
+    let contact: GuardianContactInfo | null = null;
+    if (res.ok) {
+      const json = await res.json();
+      contact = json.contact || null;
+    } else {
+      const localList = readLocalJson<Biodata[]>(LS_USER_BIODATAS, []);
+      const localMatch = localList.find((b) => b.id === biodataId);
+      if (localMatch) {
+        contact = {
+          guardianName: localMatch.guardianName,
+          guardianRelation: localMatch.guardianRelation,
+          guardianPhone: localMatch.guardianPhone,
+          guardianEmail: localMatch.guardianEmail,
+        };
+      }
+    }
+    if (!contact) {
+      throw new Error("Contact not available");
+    }
+    setRevealedContacts((prev) => ({ ...prev, [biodataId]: contact! }));
+    markContactRevealed(biodataId);
+    return contact;
+  };
+
   const sendInterestRequest = async (
-    req: Omit<InterestRequest, "id" | "createdAt">
+    req: Omit<InterestRequest, "id" | "createdAt" | "senderUserId" | "status">
   ): Promise<InterestRequest> => {
+    if (!user) {
+      throw new Error("AUTH_REQUIRED");
+    }
     const res = await fetch("/api/requests", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req),
     });
+    if (res.status === 401) {
+      throw new Error("AUTH_REQUIRED");
+    }
     if (!res.ok) throw new Error("Failed to send request");
     const json = await res.json();
     const created: InterestRequest = json.request;
@@ -246,9 +393,67 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       writeLocalJson(LS_SENT_REQUESTS, next);
       return next;
     });
+    if (json.contact) {
+      setRevealedContacts((prev) => ({
+        ...prev,
+        [req.biodataId]: json.contact,
+      }));
+    }
     markContactRevealed(req.biodataId);
     return created;
   };
+
+  const updateRequestStatus = async (
+    id: string,
+    status: "accepted" | "declined" | "pending"
+  ) => {
+    const res = await fetch(`/api/requests/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }).catch(() => null);
+    setSentRequests((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, status } : r));
+      writeLocalJson(LS_SENT_REQUESTS, next);
+      return next;
+    });
+    if (res && res.ok) {
+      const json = await res.json();
+      if (json.request) {
+        setSentRequests((prev) =>
+          prev.map((r) => (r.id === id ? json.request : r))
+        );
+      }
+    }
+  };
+
+  const moderateBiodata = async (
+    id: string,
+    approvalStatus: ApprovalStatus,
+    rejectionReason?: string
+  ): Promise<Biodata | null> => {
+    const res = await fetch(`/api/admin/biodatas/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ approvalStatus, rejectionReason }),
+    });
+    if (!res.ok) return null;
+    const json = await res.json();
+    const updatedItem: Biodata = json.biodata;
+    setBiodatas((prev) => prev.map((b) => (b.id === id ? updatedItem : b)));
+    const existingLocal = readLocalJson<Biodata[]>(LS_USER_BIODATAS, []);
+    if (existingLocal.some((b) => b.id === id)) {
+      writeLocalJson(
+        LS_USER_BIODATAS,
+        existingLocal.map((b) => (b.id === id ? updatedItem : b))
+      );
+    }
+    return updatedItem;
+  };
+
+  const approvedBiodatas = biodatas.filter(
+    (b) => b.approvalStatus === "approved"
+  );
 
   return (
     <AppContext.Provider
@@ -256,9 +461,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         lang,
         setLang,
         toggleLang,
+        user,
+        authLoading,
+        login,
+        register,
+        logout,
         biodatas,
+        approvedBiodatas,
         loading,
         refreshBiodatas,
+        moderateBiodata,
         createBiodata,
         updateBiodata,
         deleteBiodata,
@@ -268,8 +480,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isShortlisted,
         sentRequests,
         sendInterestRequest,
+        updateRequestStatus,
         revealedContactIds,
-        markContactRevealed,
+        revealedContacts,
+        revealGuardianContact,
       }}
     >
       {children}

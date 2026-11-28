@@ -176,7 +176,7 @@ export const translations = {
     },
     prevStep: { bn: "পূর্ববর্তী ধাপ", en: "Previous" },
     nextStep: { bn: "পরবর্তী ধাপ", en: "Next Step" },
-    submitBiodata: { bn: "বায়োডাটা প্রকাশ করুন", en: "Publish Biodata" },
+    submitBiodata: { bn: "বায়োডাটা জমা দিন", en: "Submit Biodata" },
     updateBiodata: { bn: "বায়োডাটা আপডেট করুন", en: "Update Biodata" },
     steps: [
       { bn: "ব্যক্তিগত ও ঠিকানা", en: "Personal & Address" },

@@ -6,19 +6,23 @@ import { usePathname } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { translations, t } from "@/lib/i18n";
 import {
-  Bookmark,
+  BookOpen,
   FilePlus2,
   Globe,
   Home,
+  LogIn,
+  LogOut,
   Menu,
   Search,
+  ShieldCheck,
   Sparkles,
   UserCheck,
+  UserCircle2,
   X,
 } from "lucide-react";
 
 export default function Navbar() {
-  const { lang, toggleLang, shortlistIds, myBiodataIds } = useApp();
+  const { lang, toggleLang, shortlistIds, myBiodataIds, user, logout } = useApp();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -26,19 +30,29 @@ export default function Navbar() {
     { href: "/", label: t(translations.nav.home, lang), icon: Home },
     { href: "/biodatas", label: t(translations.nav.browse, lang), icon: Search },
     { href: "/create", label: t(translations.nav.create, lang), icon: FilePlus2 },
+    { href: "/guide", label: t(translations.nav.guide, lang), icon: BookOpen },
     {
       href: "/dashboard",
       label: t(translations.nav.dashboard, lang),
       icon: UserCheck,
       badge: shortlistIds.length + myBiodataIds.length,
     },
+    ...(user?.isAdmin
+      ? [
+          {
+            href: "/admin",
+            label: lang === "bn" ? "অ্যাডমিন" : "Admin",
+            icon: ShieldCheck,
+          },
+        ]
+      : []),
   ];
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-emeraldDeep/10 bg-ivory/95 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 group">
+        <Link href="/" className="group flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emeraldDeep text-goldLight shadow-sm transition-transform group-hover:scale-105">
             <Sparkles className="h-5 w-5" />
           </div>
@@ -55,7 +69,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 lg:flex">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
@@ -66,7 +80,7 @@ export default function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                   active
                     ? "bg-emeraldDeep text-white shadow-sm"
                     : "text-ink/80 hover:bg-emeraldSoft hover:text-emeraldDeep"
@@ -96,24 +110,53 @@ export default function Navbar() {
             type="button"
             onClick={toggleLang}
             aria-label="Toggle Language"
-            className="flex items-center gap-1.5 rounded-lg border border-emeraldDeep/20 bg-white px-3 py-1.5 text-xs font-semibold text-emeraldDeep shadow-sm transition hover:border-emeraldDeep hover:bg-emeraldSoft"
+            className="flex items-center gap-1.5 rounded-lg border border-emeraldDeep/20 bg-white px-2.5 py-1.5 text-xs font-semibold text-emeraldDeep shadow-sm transition hover:border-emeraldDeep hover:bg-emeraldSoft"
           >
             <Globe className="h-3.5 w-3.5 text-goldAccent" />
             <span>{lang === "bn" ? "English" : "বাংলা"}</span>
           </button>
 
-          <Link
-            href="/create"
-            className="hidden items-center gap-1.5 rounded-lg bg-goldAccent px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-goldAccent/90 sm:flex md:hidden lg:flex"
-          >
-            <FilePlus2 className="h-3.5 w-3.5" />
-            <span>{lang === "bn" ? "বায়োডাটা দিন" : "Post Biodata"}</span>
-          </Link>
+          {user ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Link
+                href="/dashboard"
+                className="flex items-center gap-1.5 rounded-lg bg-emeraldSoft px-3 py-1.5 text-xs font-bold text-emeraldDeep"
+              >
+                <UserCircle2 className="h-4 w-4" />
+                <span className="max-w-[110px] truncate">{user.name}</span>
+              </Link>
+              <button
+                type="button"
+                onClick={logout}
+                title={lang === "bn" ? "লগআউট" : "Logout"}
+                className="flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "লগআউট" : "Logout"}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="hidden items-center gap-1.5 sm:flex">
+              <Link
+                href="/login"
+                className="flex items-center gap-1 rounded-lg border border-emeraldDeep/25 bg-white px-3 py-1.5 text-xs font-semibold text-emeraldDeep hover:bg-emeraldSoft"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>{lang === "bn" ? "সাইন ইন" : "Sign In"}</span>
+              </Link>
+              <Link
+                href="/register"
+                className="rounded-lg bg-goldAccent px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-goldAccent/90"
+              >
+                {lang === "bn" ? "রেজিস্টার" : "Register"}
+              </Link>
+            </div>
+          )}
 
           <button
             type="button"
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="rounded-lg p-2 text-emeraldDeep hover:bg-emeraldSoft md:hidden"
+            className="rounded-lg p-2 text-emeraldDeep hover:bg-emeraldSoft lg:hidden"
             aria-label="Menu"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -123,7 +166,7 @@ export default function Navbar() {
 
       {/* Mobile Nav */}
       {mobileOpen && (
-        <div className="border-t border-emeraldDeep/10 bg-white px-4 py-3 md:hidden">
+        <div className="border-t border-emeraldDeep/10 bg-white px-4 py-3 lg:hidden">
           <div className="flex flex-col gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -154,16 +197,43 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className="mt-1 flex items-center gap-2 rounded-lg border border-emeraldDeep/15 px-3 py-2 text-xs font-medium text-emeraldDeep"
-            >
-              <Bookmark className="h-3.5 w-3.5" />
-              {lang === "bn"
-                ? `সংরক্ষিত বায়োডাটা (${shortlistIds.length})`
-                : `Saved Biodatas (${shortlistIds.length})`}
-            </Link>
+
+            <div className="mt-2 border-t border-emeraldDeep/10 pt-2">
+              {user ? (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-emeraldDeep">
+                    {user.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logout();
+                      setMobileOpen(false);
+                    }}
+                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600"
+                  >
+                    {lang === "bn" ? "লগআউট" : "Logout"}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg border border-emeraldDeep/25 py-2 text-center text-xs font-semibold text-emeraldDeep"
+                  >
+                    {lang === "bn" ? "সাইন ইন" : "Sign In"}
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg bg-goldAccent py-2 text-center text-xs font-bold text-white"
+                  >
+                    {lang === "bn" ? "রেজিস্টার" : "Register"}
+                  </Link>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
