@@ -174,8 +174,6 @@ export const translations = {
       bn: "পাত্র এবং পাত্রী উভয়ের জন্য ধাপে ধাপে সম্পূর্ণ বায়োডাটা তৈরি করুন",
       en: "Create a complete matrimony biodata step-by-step for either Groom or Bride",
     },
-    fillDemoGroom: { bn: "নমুনা পাত্রের তথ্য বসান", en: "Fill Sample Groom" },
-    fillDemoBride: { bn: "নমুনা পাত্রীর তথ্য বসান", en: "Fill Sample Bride" },
     prevStep: { bn: "পূর্ববর্তী ধাপ", en: "Previous" },
     nextStep: { bn: "পরবর্তী ধাপ", en: "Next Step" },
     submitBiodata: { bn: "বায়োডাটা প্রকাশ করুন", en: "Publish Biodata" },

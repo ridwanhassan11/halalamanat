@@ -29,7 +29,7 @@ export function readBiodatasFromDisk(): Biodata[] {
     }
     const raw = fs.readFileSync(BIODATAS_FILE, "utf-8");
     const parsed = JSON.parse(raw) as Biodata[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SEED_BIODATAS;
+    return Array.isArray(parsed) ? parsed : SEED_BIODATAS;
   } catch {
     return SEED_BIODATAS;
   }

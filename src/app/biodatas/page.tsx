@@ -2,6 +2,7 @@
 
 import React, { Suspense, useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useApp } from "@/context/AppContext";
 import { getAgeFromBirthYear, t, translations } from "@/lib/i18n";
 import {
@@ -415,13 +416,21 @@ function BrowseContent() {
                   ? "ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন অথবা নতুন বায়োডাটা তৈরি করুন।"
                   : "Try adjusting your filters or create a new biodata."}
               </p>
-              <button
-                type="button"
-                onClick={resetAll}
-                className="mt-4 rounded-xl bg-emeraldDeep px-5 py-2.5 text-sm font-semibold text-white"
-              >
-                {lang === "bn" ? "ফিল্টার রিসেট করুন" : "Reset Filters"}
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={resetAll}
+                  className="rounded-xl border border-emeraldDeep/20 bg-white px-5 py-2.5 text-sm font-semibold text-emeraldDeep hover:bg-emeraldSoft"
+                >
+                  {lang === "bn" ? "ফিল্টার রিসেট করুন" : "Reset Filters"}
+                </button>
+                <Link
+                  href="/create"
+                  className="rounded-xl bg-emeraldDeep px-5 py-2.5 text-sm font-semibold text-white hover:bg-emeraldDark"
+                >
+                  {t(translations.hero.ctaCreate, lang)}
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">

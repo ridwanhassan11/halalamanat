@@ -16,7 +16,6 @@ import {
   Division,
   EducationMedium,
   FinancialStatus,
-  GenderType,
   MaritalStatus,
   PrayerFrequency,
 } from "@/types/biodata";
@@ -26,7 +25,6 @@ import {
   ChevronRight,
   Sparkles,
   UserCheck,
-  Wand2,
 } from "lucide-react";
 
 type FormState = Omit<Biodata, "id" | "biodataNumber" | "createdAt" | "updatedAt">;
@@ -38,11 +36,11 @@ const INITIAL_FORM: FormState = {
   hideNamePublicly: false,
   maritalStatus: "unmarried",
   birthYear: 1998,
-  height: "5' 7\"",
-  weightKg: 65,
+  height: "",
+  weightKg: 0,
   complexion: "bright_brown",
   bloodGroup: "O+",
-  nationality: "বাংলাদেশী / Bangladeshi",
+  nationality: "",
   permanentDivision: "dhaka",
   permanentDistrict: "",
   permanentArea: "",
@@ -73,25 +71,25 @@ const INITIAL_FORM: FormState = {
   prayerStatus: "five_times",
   quranRecitation: "",
   mahramAdherence: "",
-  beardStatus: "সুন্নতি দাড়ি আছে",
-  clothesAboveAnkle: true,
-  dowryStance: "যৌতুক সম্পূর্ণ বর্জন করি।",
-  hijabNiqabStatus: "বোরকা, হিজাব ও নিকাব পরি।",
-  studyOrJobAfterMarriage: "স্বামীর পরামর্শ অনুযায়ী।",
+  beardStatus: "",
+  clothesAboveAnkle: false,
+  dowryStance: "",
+  hijabNiqabStatus: "",
+  studyOrJobAfterMarriage: "",
   favoriteScholarsOrBooks: "",
   hobbiesAndTraits: "",
-  physicalOrMentalHealth: "সুস্থ ও স্বাভাবিক।",
+  physicalOrMentalHealth: "",
   aboutMyself: "",
-  expectedAgeRange: "২০ - ২৬ বছর",
-  expectedHeight: "৫' ২\" বা বেশি",
-  expectedComplexion: "যেকোনো (দ্বীনদারিকে অগ্রাধিকার)",
+  expectedAgeRange: "",
+  expectedHeight: "",
+  expectedComplexion: "",
   expectedEducation: "",
-  expectedDistrict: "যেকোনো জেলা",
-  expectedMaritalStatus: "অবিবাহিত",
-  expectedFinancialStatus: "মধ্যবিত্ত / সৎ পরিবার",
+  expectedDistrict: "",
+  expectedMaritalStatus: "",
+  expectedFinancialStatus: "",
   expectedQualities: "",
   guardianName: "",
-  guardianRelation: "পিতা (Father)",
+  guardianRelation: "",
   guardianPhone: "",
   guardianEmail: "",
   pledgeAccepted: false,
@@ -140,128 +138,6 @@ function CreateBiodataContent() {
       }
       return next;
     });
-  };
-
-  const fillDemo = (gender: GenderType) => {
-    if (gender === "groom") {
-      setForm({
-        ...INITIAL_FORM,
-        type: "groom",
-        fullName: "মুহাম্মদ ইমরান হোসাইন",
-        hideNamePublicly: false,
-        maritalStatus: "unmarried",
-        birthYear: 1997,
-        height: "5' 8\"",
-        weightKg: 69,
-        complexion: "bright_brown",
-        bloodGroup: "A+",
-        permanentDivision: "chattogram",
-        permanentDistrict: "ফেনী",
-        permanentArea: "সদর",
-        presentDivision: "dhaka",
-        presentDistrict: "ঢাকা",
-        presentArea: "মিরপুর-১২",
-        grewUpIn: "ফেনী ও ঢাকা",
-        fatherName: "আলহাজ্ব মফিজুল ইসলাম",
-        fatherOccupation: "ব্যবসায়ী",
-        fatherAlive: true,
-        motherName: "মিসেস আমেনা খাতুন",
-        motherOccupation: "গৃহিণী",
-        motherAlive: true,
-        brothersCount: 1,
-        brothersInfo: "১ জন ছোট ভাই — বিশ্ববিদ্যালয়ে অধ্যয়নরত।",
-        sistersCount: 1,
-        sistersInfo: "১ জন বড় বোন — বিবাহিতা।",
-        financialStatus: "upper_middle",
-        familyReligiousCondition: "আলহামদুলিল্লাহ দ্বীনদার ও পর্দাশীল পরিবার।",
-        educationMedium: "general",
-        highestQualification: "B.Sc in Electrical & Electronic Engineering",
-        institution: "কুয়েট (KUET)",
-        passingYear: "2020",
-        otherQualifications: "সীরাত ও ফিকহ অধ্যয়ন।",
-        occupation: "সিনিয়র প্রজেক্ট ইঞ্জিনিয়ার",
-        occupationDetails: "ঢাকার একটি প্রাইভেট প্রতিষ্ঠানে কর্মরত।",
-        monthlyIncome: "৮০,০০০ টাকা",
-        prayerStatus: "five_times",
-        quranRecitation: "তাজবিদসহ সহীহভাবে পড়তে পারি।",
-        mahramAdherence: "মাহরাম মেনে চলি।",
-        beardStatus: "সুন্নতি দাড়ি আছে",
-        clothesAboveAnkle: true,
-        dowryStance: "কোনো যৌতুক গ্রহণ করব না।",
-        favoriteScholarsOrBooks: "শায়খ আহমাদুল্লাহ, ড. আব্দুল্লাহ জাহাঙ্গীর।",
-        hobbiesAndTraits: "বই পড়া ও ভ্রমণ।",
-        aboutMyself: "সরল, নামাজী ও পরিবারের প্রতি যত্নশীল জীবনসঙ্গী খুঁজছি।",
-        expectedAgeRange: "২০ - ২৬ বছর",
-        expectedHeight: "৫' ০\" - ৫' ৫\"",
-        expectedEducation: "স্নাতক বা দ্বীনি শিক্ষিত",
-        expectedDistrict: "ঢাকা বা চট্টগ্রাম বিভাগ",
-        expectedQualities: "৫ ওয়াক্ত নামাজী ও পূর্ণ পর্দানশীন।",
-        guardianName: "মোঃ মফিজুল ইসলাম",
-        guardianRelation: "পিতা (Father)",
-        guardianPhone: "+880 1711-223344",
-        guardianEmail: "imran.guardian@example.com",
-        pledgeAccepted: true,
-      });
-    } else {
-      setForm({
-        ...INITIAL_FORM,
-        type: "bride",
-        fullName: "মারিয়াম বিনতে সালাহউদ্দিন",
-        hideNamePublicly: true,
-        maritalStatus: "unmarried",
-        birthYear: 2002,
-        height: "5' 3\"",
-        weightKg: 52,
-        complexion: "fair",
-        bloodGroup: "O+",
-        permanentDivision: "sylhet",
-        permanentDistrict: "সিলেট",
-        permanentArea: "জিন্দাবাজার",
-        presentDivision: "dhaka",
-        presentDistrict: "ঢাকা",
-        presentArea: "বাড্ডা",
-        grewUpIn: "সিলেট ও ঢাকা",
-        fatherName: "মোঃ সালাহউদ্দিন",
-        fatherOccupation: "ব্যাংক কর্মকর্তা (ইসলামিক ব্যাংক)",
-        fatherAlive: true,
-        motherName: "মিসেস খাদিজা বেগম",
-        motherOccupation: "গৃহিণী",
-        motherAlive: true,
-        brothersCount: 1,
-        brothersInfo: "১ জন বড় ভাই — সফটওয়্যার ডেভেলপার।",
-        sistersCount: 1,
-        sistersInfo: "১ জন ছোট বোন — কলেজে পড়ে।",
-        financialStatus: "upper_middle",
-        familyReligiousCondition: "পর্দা ও সুন্নাহ মেনে চলা দ্বীনদার পরিবার।",
-        educationMedium: "general",
-        highestQualification: "B.A (Hons) in English",
-        institution: "ইস্ট ওয়েস্ট ইউনিভার্সিটি",
-        passingYear: "2025",
-        otherQualifications: "তাজবিদ ও আরবি ভাষা শিক্ষা কোর্স সম্পন্ন।",
-        occupation: "শিক্ষার্থী / টিউশন ও গৃহস্থালি",
-        occupationDetails: "গৃহস্থালির পাশাপাশি অনলাইনে বাচ্চাদের কুরআন ও ইংরেজি পড়াই।",
-        monthlyIncome: "প্রযোজ্য নয়",
-        prayerStatus: "five_times",
-        quranRecitation: "তাজবিদসহ সুন্দর তিলাওয়াত করি।",
-        mahramAdherence: "পূর্ণাঙ্গ শরয়ী পর্দা ও মাহরাম পালন করি।",
-        hijabNiqabStatus: "বোরকা, হিজাব ও নিকাব নিয়মিত পরি।",
-        studyOrJobAfterMarriage: "পর্দাশীল পরিবেশে বাসা থেকে পড়ানো বা সংসারকে অগ্রাধিকার।",
-        favoriteScholarsOrBooks: "মুফতি মেনক, আরিফ আজাদ।",
-        hobbiesAndTraits: "ইসলামী ক্যালিগ্রাফি ও রান্না।",
-        aboutMyself: "শান্ত স্বভাবের ও দ্বীনদার। সুন্নতি সংসার গড়তে চাই।",
-        expectedAgeRange: "২৫ - ৩২ বছর",
-        expectedHeight: "৫' ৬\" বা বেশি",
-        expectedEducation: "স্নাতক বা আলেম",
-        expectedDistrict: "সিলেট বা ঢাকা",
-        expectedQualities: "নামাজী, সুন্নতি দাড়িওয়ালা ও হালাল উপার্জনকারী।",
-        guardianName: "মোঃ সালাহউদ্দিন",
-        guardianRelation: "পিতা (Father)",
-        guardianPhone: "+880 1811-445566",
-        guardianEmail: "mariyam.guardian@example.com",
-        pledgeAccepted: true,
-      });
-    }
-    setErrorMsg("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -315,41 +191,17 @@ function CreateBiodataContent() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold text-emeraldDeep sm:text-3xl">
-            {editId
-              ? lang === "bn"
-                ? "বায়োডাটা সম্পাদনা করুন"
-                : "Edit Biodata"
-              : t(translations.form.pageTitle, lang)}
-          </h1>
-          <p className="mt-1 text-sm text-mutedInk">
-            {t(translations.form.pageSubtitle, lang)}
-          </p>
-        </div>
-
-        {/* Sample Fill Buttons */}
-        {!editId && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => fillDemo("groom")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emeraldDeep/20 bg-emeraldSoft px-3 py-2 text-xs font-semibold text-emeraldDeep hover:bg-emeraldDeep hover:text-white"
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              {t(translations.form.fillDemoGroom, lang)}
-            </button>
-            <button
-              type="button"
-              onClick={() => fillDemo("bride")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#6B2D3E]/25 bg-[#F9EFF2] px-3 py-2 text-xs font-semibold text-[#6B2D3E] hover:bg-[#6B2D3E] hover:text-white"
-            >
-              <Wand2 className="h-3.5 w-3.5" />
-              {t(translations.form.fillDemoBride, lang)}
-            </button>
-          </div>
-        )}
+      <div>
+        <h1 className="text-2xl font-bold text-emeraldDeep sm:text-3xl">
+          {editId
+            ? lang === "bn"
+              ? "বায়োডাটা সম্পাদনা করুন"
+              : "Edit Biodata"
+            : t(translations.form.pageTitle, lang)}
+        </h1>
+        <p className="mt-1 text-sm text-mutedInk">
+          {t(translations.form.pageSubtitle, lang)}
+        </p>
       </div>
 
       {/* Stepper */}

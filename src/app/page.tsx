@@ -290,11 +290,33 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((b) => (
-              <BiodataCard key={b.id} biodata={b} />
-            ))}
-          </div>
+          {featured.length === 0 ? (
+            <div className="mt-8 rounded-2xl border border-dashed border-emeraldDeep/25 bg-white p-10 text-center">
+              <p className="text-lg font-bold text-emeraldDeep">
+                {lang === "bn"
+                  ? "এখনো কোনো বায়োডাটা যুক্ত করা হয়নি"
+                  : "No biodatas published yet"}
+              </p>
+              <p className="mt-2 text-sm text-mutedInk">
+                {lang === "bn"
+                  ? "পাত্র বা পাত্রী যেকোনো পক্ষের জন্য প্রথম বায়োডাটা তৈরি করে শুরু করুন।"
+                  : "Be the first to create a biodata for either a groom or a bride."}
+              </p>
+              <Link
+                href="/create"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-emeraldDeep px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emeraldDark"
+              >
+                <FilePlus2 className="h-4 w-4" />
+                {t(translations.hero.ctaCreate, lang)}
+              </Link>
+            </div>
+          ) : (
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {featured.map((b) => (
+                <BiodataCard key={b.id} biodata={b} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
