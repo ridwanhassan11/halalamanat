@@ -5,6 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { t, translations } from "@/lib/i18n";
 import {
+  BD_DISTRICTS,
+  findDistrict,
+  getDistrictsByDivision,
+  getThanasByDistrict,
+} from "@/data/bdLocations";
+import {
   Biodata,
   Complexion,
   Division,
@@ -546,96 +552,284 @@ function CreateBiodataContent() {
             </div>
 
             {/* Address */}
-            <div className="border-t border-emeraldDeep/10 pt-4">
-              <h3 className="mb-3 text-sm font-bold text-emeraldDeep">
-                {t(translations.sections.address, lang)}
-              </h3>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "বর্তমান বিভাগ" : "Present Division"}
-                  </label>
-                  <select
-                    value={form.presentDivision}
-                    onChange={(e) =>
-                      updateField("presentDivision", e.target.value as Division)
-                    }
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  >
-                    {Object.entries(translations.options.division).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {t(v, lang)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "বর্তমান জেলা *" : "Present District *"}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={form.presentDistrict}
-                    onChange={(e) => updateField("presentDistrict", e.target.value)}
-                    placeholder={lang === "bn" ? "যেমন: ঢাকা" : "e.g. Dhaka"}
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "এলাকা / থানা" : "Area / Thana"}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.presentArea}
-                    onChange={(e) => updateField("presentArea", e.target.value)}
-                    placeholder={lang === "bn" ? "যেমন: মিরপুর" : "e.g. Mirpur"}
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  />
-                </div>
+            <div className="border-t border-emeraldDeep/10 pt-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-emeraldDeep">
+                  {t(translations.sections.address, lang)}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForm((prev) => ({
+                      ...prev,
+                      permanentDivision: prev.presentDivision,
+                      permanentDistrict: prev.presentDistrict,
+                      permanentArea: prev.presentArea,
+                    }));
+                  }}
+                  className="rounded-lg border border-emeraldDeep/20 bg-emeraldSoft px-3 py-1.5 text-xs font-semibold text-emeraldDeep hover:bg-emeraldDeep hover:text-white"
+                >
+                  {lang === "bn"
+                    ? "বর্তমান ও স্থায়ী ঠিকানা একই"
+                    : "Same as Present Address"}
+                </button>
+              </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "স্থায়ী বিভাগ" : "Permanent Division"}
-                  </label>
-                  <select
-                    value={form.permanentDivision}
-                    onChange={(e) =>
-                      updateField("permanentDivision", e.target.value as Division)
-                    }
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  >
-                    {Object.entries(translations.options.division).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {t(v, lang)}
+              {/* Present Address */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-ink">
+                  {lang === "bn" ? "বর্তমান ঠিকানা" : "Present Address"}
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "বর্তমান বিভাগ" : "Present Division"}
+                    </label>
+                    <select
+                      value={form.presentDivision}
+                      onChange={(e) => {
+                        const div = e.target.value as Division;
+                        setForm((prev) => ({
+                          ...prev,
+                          presentDivision: div,
+                          presentDistrict: "",
+                          presentArea: "",
+                        }));
+                      }}
+                      className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
+                    >
+                      {Object.entries(translations.options.division).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {t(v, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "বর্তমান জেলা *" : "Present District *"}
+                    </label>
+                    <select
+                      required
+                      value={
+                        findDistrict(form.presentDistrict)?.bn ||
+                        form.presentDistrict
+                      }
+                      onChange={(e) => {
+                        const dist = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          presentDistrict: dist,
+                          presentArea: "",
+                        }));
+                      }}
+                      className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
+                    >
+                      <option value="">
+                        {lang === "bn" ? "জেলা নির্বাচন করুন" : "Select District"}
                       </option>
-                    ))}
-                  </select>
+                      {getDistrictsByDivision(form.presentDivision).map((d) => (
+                        <option key={d.id} value={d.bn}>
+                          {d[lang]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "থানা / উপজেলা" : "Thana / Upazila"}
+                    </label>
+                    {(() => {
+                      const thanas = getThanasByDistrict(form.presentDistrict);
+                      const matchesPreset = thanas.some(
+                        (th) => th.bn === form.presentArea || th.en === form.presentArea
+                      );
+                      const selectVal = matchesPreset
+                        ? thanas.find(
+                            (th) => th.bn === form.presentArea || th.en === form.presentArea
+                          )?.bn || ""
+                        : form.presentArea
+                          ? "__other__"
+                          : "";
+                      return (
+                        <div className="space-y-2">
+                          <select
+                            value={selectVal}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updateField("presentArea", val === "__other__" ? " " : val);
+                            }}
+                            disabled={!form.presentDistrict}
+                            className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm disabled:opacity-50"
+                          >
+                            <option value="">
+                              {lang === "bn"
+                                ? "থানা/উপজেলা নির্বাচন করুন"
+                                : "Select Thana / Upazila"}
+                            </option>
+                            {thanas.map((th) => (
+                              <option key={th.en} value={th.bn}>
+                                {th[lang]}
+                              </option>
+                            ))}
+                            <option value="__other__">
+                              {lang === "bn" ? "অন্যান্য (নিজে লিখুন)" : "Other (Specify)"}
+                            </option>
+                          </select>
+                          {selectVal === "__other__" && (
+                            <input
+                              type="text"
+                              value={form.presentArea.trimStart()}
+                              onChange={(e) => updateField("presentArea", e.target.value)}
+                              placeholder={
+                                lang === "bn"
+                                  ? "এলাকা বা থানার নাম লিখুন"
+                                  : "Enter area or thana name"
+                              }
+                              className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm"
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "স্থায়ী জেলা" : "Permanent District"}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.permanentDistrict}
-                    onChange={(e) => updateField("permanentDistrict", e.target.value)}
-                    placeholder={lang === "bn" ? "যেমন: কুমিল্লা" : "e.g. Cumilla"}
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  />
+              </div>
+
+              {/* Permanent Address */}
+              <div>
+                <p className="mb-2 text-xs font-bold text-ink">
+                  {lang === "bn" ? "স্থায়ী ঠিকানা" : "Permanent Address"}
+                </p>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "স্থায়ী বিভাগ" : "Permanent Division"}
+                    </label>
+                    <select
+                      value={form.permanentDivision}
+                      onChange={(e) => {
+                        const div = e.target.value as Division;
+                        setForm((prev) => ({
+                          ...prev,
+                          permanentDivision: div,
+                          permanentDistrict: "",
+                          permanentArea: "",
+                        }));
+                      }}
+                      className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
+                    >
+                      {Object.entries(translations.options.division).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {t(v, lang)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "স্থায়ী জেলা" : "Permanent District"}
+                    </label>
+                    <select
+                      value={
+                        findDistrict(form.permanentDistrict)?.bn ||
+                        form.permanentDistrict
+                      }
+                      onChange={(e) => {
+                        const dist = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          permanentDistrict: dist,
+                          permanentArea: "",
+                        }));
+                      }}
+                      className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
+                    >
+                      <option value="">
+                        {lang === "bn" ? "জেলা নির্বাচন করুন" : "Select District"}
+                      </option>
+                      {getDistrictsByDivision(form.permanentDivision).map((d) => (
+                        <option key={d.id} value={d.bn}>
+                          {d[lang]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                      {lang === "bn" ? "স্থায়ী থানা / উপজেলা" : "Permanent Thana / Upazila"}
+                    </label>
+                    {(() => {
+                      const thanas = getThanasByDistrict(form.permanentDistrict);
+                      const matchesPreset = thanas.some(
+                        (th) => th.bn === form.permanentArea || th.en === form.permanentArea
+                      );
+                      const selectVal = matchesPreset
+                        ? thanas.find(
+                            (th) => th.bn === form.permanentArea || th.en === form.permanentArea
+                          )?.bn || ""
+                        : form.permanentArea
+                          ? "__other__"
+                          : "";
+                      return (
+                        <div className="space-y-2">
+                          <select
+                            value={selectVal}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updateField("permanentArea", val === "__other__" ? " " : val);
+                            }}
+                            disabled={!form.permanentDistrict}
+                            className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm disabled:opacity-50"
+                          >
+                            <option value="">
+                              {lang === "bn"
+                                ? "থানা/উপজেলা নির্বাচন করুন"
+                                : "Select Thana / Upazila"}
+                            </option>
+                            {thanas.map((th) => (
+                              <option key={th.en} value={th.bn}>
+                                {th[lang]}
+                              </option>
+                            ))}
+                            <option value="__other__">
+                              {lang === "bn" ? "অন্যান্য (নিজে লিখুন)" : "Other (Specify)"}
+                            </option>
+                          </select>
+                          {selectVal === "__other__" && (
+                            <input
+                              type="text"
+                              value={form.permanentArea.trimStart()}
+                              onChange={(e) => updateField("permanentArea", e.target.value)}
+                              placeholder={
+                                lang === "bn"
+                                  ? "এলাকা বা থানার নাম লিখুন"
+                                  : "Enter area or thana name"
+                              }
+                              className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm"
+                            />
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                    {lang === "bn" ? "কোথায় বড় হয়েছেন" : "Where did you grow up?"}
-                  </label>
-                  <input
-                    type="text"
-                    value={form.grewUpIn}
-                    onChange={(e) => updateField("grewUpIn", e.target.value)}
-                    className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm"
-                  />
-                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                  {lang === "bn" ? "কোথায় বড় হয়েছেন" : "Where did you grow up?"}
+                </label>
+                <input
+                  type="text"
+                  value={form.grewUpIn}
+                  onChange={(e) => updateField("grewUpIn", e.target.value)}
+                  className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3.5 py-2.5 text-sm"
+                />
               </div>
             </div>
           </div>
@@ -1053,10 +1247,20 @@ function CreateBiodataContent() {
                   </label>
                   <input
                     type="text"
+                    list="expected-districts-datalist"
                     value={form.expectedDistrict}
                     onChange={(e) => updateField("expectedDistrict", e.target.value)}
+                    placeholder={
+                      lang === "bn" ? "যেকোনো জেলা বা নির্দিষ্ট জেলা লিখুন" : "Any or select district"
+                    }
                     className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3.5 py-2.5 text-sm"
                   />
+                  <datalist id="expected-districts-datalist">
+                    <option value={lang === "bn" ? "যেকোনো জেলা" : "Any District"} />
+                    {BD_DISTRICTS.map((d) => (
+                      <option key={d.id} value={d[lang]} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
               <div className="mt-4">

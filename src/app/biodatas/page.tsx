@@ -4,6 +4,13 @@ import React, { Suspense, useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { getAgeFromBirthYear, t, translations } from "@/lib/i18n";
+import {
+  getDistrictsByDivision,
+  getThanasByDistrict,
+  matchesDistrict,
+  matchesThana,
+} from "@/data/bdLocations";
+import { Division } from "@/types/biodata";
 import BiodataCard from "@/components/BiodataCard";
 import { Filter, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 
@@ -21,6 +28,12 @@ function BrowseContent() {
   const [divisionFilter, setDivisionFilter] = useState<string>(
     searchParams.get("division") || "all"
   );
+  const [districtFilter, setDistrictFilter] = useState<string>(
+    searchParams.get("district") || "all"
+  );
+  const [thanaFilter, setThanaFilter] = useState<string>(
+    searchParams.get("thana") || "all"
+  );
   const [educationFilter, setEducationFilter] = useState<string>("all");
   const [prayerOnlyFive, setPrayerOnlyFive] = useState<boolean>(false);
   const [minAge, setMinAge] = useState<number>(18);
@@ -31,16 +44,35 @@ function BrowseContent() {
     const tParam = searchParams.get("type");
     const mParam = searchParams.get("marital");
     const dParam = searchParams.get("division");
+    const distParam = searchParams.get("district");
+    const thParam = searchParams.get("thana");
     if (tParam) setTypeFilter(tParam);
     if (mParam) setMaritalFilter(mParam);
     if (dParam) setDivisionFilter(dParam);
+    if (distParam) setDistrictFilter(distParam);
+    if (thParam) setThanaFilter(thParam);
   }, [searchParams]);
+
+  const availableDistricts = useMemo(
+    () =>
+      getDistrictsByDivision(
+        divisionFilter === "all" ? "all" : (divisionFilter as Division)
+      ),
+    [divisionFilter]
+  );
+
+  const availableThanas = useMemo(
+    () => (districtFilter === "all" ? [] : getThanasByDistrict(districtFilter)),
+    [districtFilter]
+  );
 
   const resetAll = () => {
     setKeyword("");
     setTypeFilter("all");
     setMaritalFilter("all");
     setDivisionFilter("all");
+    setDistrictFilter("all");
+    setThanaFilter("all");
     setEducationFilter("all");
     setPrayerOnlyFive(false);
     setMinAge(18);
@@ -58,6 +90,18 @@ function BrowseContent() {
         b.permanentDivision !== divisionFilter
       )
         return false;
+      if (
+        districtFilter !== "all" &&
+        !matchesDistrict(b.presentDistrict, districtFilter) &&
+        !matchesDistrict(b.permanentDistrict, districtFilter)
+      )
+        return false;
+      if (
+        thanaFilter !== "all" &&
+        !matchesThana(b.presentArea, thanaFilter) &&
+        !matchesThana(b.permanentArea, thanaFilter)
+      )
+        return false;
       if (educationFilter !== "all" && b.educationMedium !== educationFilter)
         return false;
       if (prayerOnlyFive && b.prayerStatus !== "five_times") return false;
@@ -73,6 +117,7 @@ function BrowseContent() {
           b.presentDistrict,
           b.permanentDistrict,
           b.presentArea,
+          b.permanentArea,
           b.highestQualification,
           b.institution,
           b.occupation,
@@ -90,6 +135,8 @@ function BrowseContent() {
     typeFilter,
     maritalFilter,
     divisionFilter,
+    districtFilter,
+    thanaFilter,
     educationFilter,
     prayerOnlyFive,
     minAge,
@@ -214,13 +261,69 @@ function BrowseContent() {
             </label>
             <select
               value={divisionFilter}
-              onChange={(e) => setDivisionFilter(e.target.value)}
+              onChange={(e) => {
+                setDivisionFilter(e.target.value);
+                setDistrictFilter("all");
+                setThanaFilter("all");
+              }}
               className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm focus:border-emeraldDeep focus:outline-none"
             >
               <option value="all">{t(translations.quickSearch.allDivisions, lang)}</option>
               {Object.entries(translations.options.division).map(([k, v]) => (
                 <option key={k} value={k}>
                   {t(v, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* District (All 64 Districts) */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-mutedInk">
+              {lang === "bn" ? "জেলা" : "District"}
+            </label>
+            <select
+              value={districtFilter}
+              onChange={(e) => {
+                setDistrictFilter(e.target.value);
+                setThanaFilter("all");
+              }}
+              className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm focus:border-emeraldDeep focus:outline-none"
+            >
+              <option value="all">
+                {lang === "bn" ? "সকল জেলা (৬৪)" : "All Districts (64)"}
+              </option>
+              {availableDistricts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d[lang]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Thana / Upazila */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-mutedInk">
+              {lang === "bn" ? "থানা / উপজেলা" : "Thana / Upazila"}
+            </label>
+            <select
+              value={thanaFilter}
+              onChange={(e) => setThanaFilter(e.target.value)}
+              disabled={districtFilter === "all"}
+              className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2 text-sm focus:border-emeraldDeep focus:outline-none disabled:opacity-50"
+            >
+              <option value="all">
+                {districtFilter === "all"
+                  ? lang === "bn"
+                    ? "প্রথমে জেলা বেছে নিন"
+                    : "Select a district first"
+                  : lang === "bn"
+                    ? "সকল থানা / উপজেলা"
+                    : "All Thanas / Upazilas"}
+              </option>
+              {availableThanas.map((th) => (
+                <option key={th.en} value={th.bn}>
+                  {th[lang]}
                 </option>
               ))}
             </select>

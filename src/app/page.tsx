@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { translations, t } from "@/lib/i18n";
+import { getDistrictsByDivision, getThanasByDistrict } from "@/data/bdLocations";
+import { Division } from "@/types/biodata";
 import BiodataCard from "@/components/BiodataCard";
 import {
   ArrowRight,
@@ -23,6 +25,14 @@ export default function HomePage() {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [maritalFilter, setMaritalFilter] = useState<string>("all");
   const [divisionFilter, setDivisionFilter] = useState<string>("all");
+  const [districtFilter, setDistrictFilter] = useState<string>("all");
+  const [thanaFilter, setThanaFilter] = useState<string>("all");
+
+  const availableDistricts = getDistrictsByDivision(
+    divisionFilter === "all" ? "all" : (divisionFilter as Division)
+  );
+  const availableThanas =
+    districtFilter === "all" ? [] : getThanasByDistrict(districtFilter);
 
   const groomCount = biodatas.filter((b) => b.type === "groom").length;
   const brideCount = biodatas.filter((b) => b.type === "bride").length;
@@ -33,6 +43,8 @@ export default function HomePage() {
     if (typeFilter !== "all") params.set("type", typeFilter);
     if (maritalFilter !== "all") params.set("marital", maritalFilter);
     if (divisionFilter !== "all") params.set("division", divisionFilter);
+    if (districtFilter !== "all") params.set("district", districtFilter);
+    if (thanaFilter !== "all") params.set("thana", thanaFilter);
     router.push(`/biodatas?${params.toString()}`);
   };
 
@@ -86,7 +98,7 @@ export default function HomePage() {
             <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-emeraldDeep">
               {t(translations.quickSearch.heading, lang)}
             </h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-mutedInk">
                   {t(translations.quickSearch.lookingFor, lang)}
@@ -135,7 +147,11 @@ export default function HomePage() {
                 </label>
                 <select
                   value={divisionFilter}
-                  onChange={(e) => setDivisionFilter(e.target.value)}
+                  onChange={(e) => {
+                    setDivisionFilter(e.target.value);
+                    setDistrictFilter("all");
+                    setThanaFilter("all");
+                  }}
                   className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm font-medium focus:border-emeraldDeep focus:outline-none"
                 >
                   <option value="all">
@@ -144,6 +160,56 @@ export default function HomePage() {
                   {Object.entries(translations.options.division).map(([key, label]) => (
                     <option key={key} value={key}>
                       {t(label, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                  {lang === "bn" ? "জেলা" : "District"}
+                </label>
+                <select
+                  value={districtFilter}
+                  onChange={(e) => {
+                    setDistrictFilter(e.target.value);
+                    setThanaFilter("all");
+                  }}
+                  className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm font-medium focus:border-emeraldDeep focus:outline-none"
+                >
+                  <option value="all">
+                    {lang === "bn" ? "সকল জেলা (৬৪)" : "All Districts (64)"}
+                  </option>
+                  {availableDistricts.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d[lang]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-mutedInk">
+                  {lang === "bn" ? "থানা / উপজেলা" : "Thana / Upazila"}
+                </label>
+                <select
+                  value={thanaFilter}
+                  onChange={(e) => setThanaFilter(e.target.value)}
+                  disabled={districtFilter === "all"}
+                  className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3 py-2.5 text-sm font-medium focus:border-emeraldDeep focus:outline-none disabled:opacity-50"
+                >
+                  <option value="all">
+                    {districtFilter === "all"
+                      ? lang === "bn"
+                        ? "প্রথমে জেলা বেছে নিন"
+                        : "Select a district first"
+                      : lang === "bn"
+                        ? "সকল থানা / উপজেলা"
+                        : "All Thanas / Upazilas"}
+                  </option>
+                  {availableThanas.map((th) => (
+                    <option key={th.en} value={th.bn}>
+                      {th[lang]}
                     </option>
                   ))}
                 </select>
