@@ -25,34 +25,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const adminEmail = (
-      process.env.ADMIN_EMAIL || "ridwanhassan612@gmail.com"
-    )
-      .trim()
-      .toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD || "";
-
-    if (adminPassword && identifier === adminEmail && password === adminPassword) {
-      const adminUser: PublicUser = {
-        id: "admin",
-        name: "Admin (Halal Amanat)",
-        email: adminEmail,
-        phone: "",
-        role: "guardian",
-        isAdmin: true,
-      };
-      const token = signSessionToken(adminUser);
-      const res = NextResponse.json({ user: adminUser });
-      res.cookies.set(SESSION_COOKIE_NAME, token, {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: isSecureRequest(req),
-        path: "/",
-        maxAge: 60 * 60 * 24 * 30,
-      });
-      return res;
-    }
-
     const users = readUsersFromDisk();
     const user = users.find(
       (u) =>
@@ -60,7 +32,11 @@ export async function POST(req: Request) {
         (u.phone && u.phone.toLowerCase() === identifier)
     );
 
-    if (!user || !verifyPassword(password, user.passwordHash)) {
+    if (
+      !user ||
+      !user.passwordHash ||
+      !verifyPassword(password, user.passwordHash)
+    ) {
       return NextResponse.json(
         { error: "ইমেইল/ফোন অথবা পাসওয়ার্ড সঠিক নয়।" },
         { status: 401 }

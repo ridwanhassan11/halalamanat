@@ -3,6 +3,16 @@ import { cookies } from "next/headers";
 import { PublicUser } from "@/types/biodata";
 
 export const SESSION_COOKIE_NAME = "halal_amanat_session";
+export const OAUTH_STATE_COOKIE = "halal_amanat_oauth_state";
+
+export function getRequestOrigin(req: Request): string {
+  const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+  const proto =
+    req.headers.get("x-forwarded-proto") ||
+    (req.url.startsWith("https://") ? "https" : "http");
+  if (host) return `${proto}://${host}`;
+  return new URL(req.url).origin;
+}
 
 export function isSecureRequest(req: Request): boolean {
   return (

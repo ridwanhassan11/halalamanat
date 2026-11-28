@@ -1,38 +1,66 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/context/AppContext";
 import { ApprovalStatus, Biodata } from "@/types/biodata";
 import { getAgeFromBirthYear, t, translations } from "@/lib/i18n";
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Eye,
-  Lock,
-  LogIn,
+  LogOut,
   RefreshCw,
   ShieldCheck,
   Trash2,
   XCircle,
 } from "lucide-react";
 
-export default function AdminPage() {
-  const { lang, user, login, moderateBiodata, deleteBiodata, refreshBiodatas } =
+function GoogleIcon() {
+  return (
+    <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"
+      />
+    </svg>
+  );
+}
+
+function AdminContent() {
+  const { lang, user, logout, moderateBiodata, deleteBiodata, refreshBiodatas } =
     useApp();
+  const searchParams = useSearchParams();
+  const oauthError = searchParams.get("error");
 
   const [adminList, setAdminList] = useState<Biodata[]>([]);
   const [loadingList, setLoadingList] = useState(false);
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
   const [filterTab, setFilterTab] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
 
-  // Admin Login state
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loginErr, setLoginErr] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);
+  useEffect(() => {
+    fetch("/api/auth/providers", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setGoogleEnabled(Boolean(d.googleEnabled)))
+      .catch(() => setGoogleEnabled(false));
+  }, []);
 
   const fetchAdminBiodatas = useCallback(async () => {
     if (!user?.isAdmin) return;
@@ -55,28 +83,6 @@ export default function AdminPage() {
   useEffect(() => {
     fetchAdminBiodatas();
   }, [fetchAdminBiodatas]);
-
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoginErr("");
-    setLoggingIn(true);
-    try {
-      const logged = await login(email, password);
-      if (!logged.isAdmin) {
-        setLoginErr(
-          lang === "bn"
-            ? "এই অ্যাকাউন্টটির অ্যাডমিন অনুমতি নেই।"
-            : "This account does not have Admin privileges."
-        );
-      }
-    } catch (err) {
-      setLoginErr(
-        err instanceof Error ? err.message : "Invalid admin credentials"
-      );
-    } finally {
-      setLoggingIn(false);
-    }
-  };
 
   const handleModerate = async (id: string, status: ApprovalStatus) => {
     setActionId(id);
@@ -107,72 +113,86 @@ export default function AdminPage() {
 
   if (!user?.isAdmin) {
     return (
-      <div className="mx-auto max-w-md px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-lg px-4 py-12 sm:px-6">
         <div className="rounded-2xl border border-emeraldDeep/15 bg-white p-6 shadow-md sm:p-8">
           <div className="text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emeraldSoft text-emeraldDeep">
-              <Lock className="h-6 w-6" />
+              <ShieldCheck className="h-6 w-6" />
             </div>
             <h1 className="mt-4 text-2xl font-bold text-emeraldDeep">
-              {lang === "bn" ? "অ্যাডমিন প্যানেল লগইন" : "Admin Moderation Login"}
-            </h1>
-            <p className="mt-1.5 text-xs text-mutedInk">
               {lang === "bn"
-                ? "জমা দেওয়া বায়োডাটা যাচাই-বাছাই ও অ্যাপ্রুভ করতে অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন"
-                : "Sign in with Admin credentials to review and approve submitted biodatas"}
+                ? "অ্যাডমিন প্যানেল (Google সাইন ইন)"
+                : "Admin Panel (Google Sign-In)"}
+            </h1>
+            <p className="mt-2 text-xs leading-relaxed text-mutedInk">
+              {lang === "bn"
+                ? "কোনো পাসওয়ার্ড লাগবে না—সরাসরি আপনার অনুমোদিত Google অ্যাকাউন্ট (ridwanhassan612@gmail.com) দিয়ে সাইন ইন করে বায়োডাটা রিভিউ ও অ্যাপ্রুভ করুন।"
+                : "No password required—sign in directly with your authorized Google account (ridwanhassan612@gmail.com) to review and approve biodatas."}
             </p>
           </div>
 
-          <form onSubmit={handleAdminLogin} className="mt-6 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                {lang === "bn" ? "অ্যাডমিন ইমেইল *" : "Admin Email *"}
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="ridwanhassan612@gmail.com"
-                className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3.5 py-2.5 text-sm focus:border-emeraldDeep focus:outline-none"
-              />
+          {user && !user.isAdmin && (
+            <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-800">
+              <p className="font-bold">
+                {lang === "bn"
+                  ? `আপনি বর্তমানে "${user.email}" দিয়ে সাইন ইন আছেন, যেটির অ্যাডমিন অনুমতি নেই।`
+                  : `You are signed in as "${user.email}", which is not authorized as Admin.`}
+              </p>
+              <button
+                type="button"
+                onClick={logout}
+                className="mt-2 inline-flex items-center gap-1 font-bold text-red-700 underline"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                {lang === "bn" ? "লগআউট করে অন্য Google অ্যাকাউন্ট দিন" : "Logout and switch Google account"}
+              </button>
             </div>
+          )}
 
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-mutedInk">
-                {lang === "bn" ? "অ্যাডমিন পাসওয়ার্ড *" : "Admin Password *"}
-              </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••"
-                className="w-full rounded-xl border border-emeraldDeep/20 bg-ivory px-3.5 py-2.5 text-sm focus:border-emeraldDeep focus:outline-none"
-              />
-            </div>
-
-            {loginErr && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700">
-                {loginErr}
+          {oauthError === "google_not_configured" || googleEnabled === false ? (
+            <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs leading-relaxed text-amber-950">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div>
+                  <p className="font-bold">
+                    {lang === "bn"
+                      ? "Google OAuth সেটআপ বাকি আছে"
+                      : "Google OAuth Setup Needed"}
+                  </p>
+                  <p className="mt-1">
+                    {lang === "bn"
+                      ? "Google দিয়ে সরাসরি সাইন-ইন চালু করতে Vercel Environment Variables-এ `GOOGLE_CLIENT_ID` এবং `GOOGLE_CLIENT_SECRET` যোগ করতে হবে।"
+                      : "Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to Vercel Environment Variables to enable Google Sign-In."}
+                  </p>
+                  <p className="mt-2 font-mono text-[11px] text-amber-900">
+                    Redirect URI: https://www.halalamanat.com/api/auth/google/callback
+                  </p>
+                </div>
               </div>
-            )}
+            </div>
+          ) : (
+            oauthError && (
+              <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700">
+                {lang === "bn"
+                  ? "Google সাইন-ইন সম্পন্ন হয়নি। আবার চেষ্টা করুন।"
+                  : "Google sign-in could not be completed. Please try again."}
+              </div>
+            )
+          )}
 
-            <button
-              type="submit"
-              disabled={loggingIn}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emeraldDeep px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emeraldDark disabled:opacity-60"
+          <div className="mt-6">
+            <a
+              href="/api/auth/google?redirect=/admin"
+              className="flex w-full items-center justify-center gap-3 rounded-xl border border-emeraldDeep/25 bg-white px-5 py-3.5 text-sm font-bold text-ink shadow-sm transition hover:bg-emeraldSoft"
             >
-              <LogIn className="h-4 w-4" />
-              {loggingIn
-                ? lang === "bn"
-                  ? "লগইন হচ্ছে..."
-                  : "Signing in..."
-                : lang === "bn"
-                  ? "অ্যাডমিন লগইন"
-                  : "Sign In as Admin"}
-            </button>
-          </form>
+              <GoogleIcon />
+              <span>
+                {lang === "bn"
+                  ? "Google দিয়ে সাইন ইন করুন"
+                  : "Continue with Google"}
+              </span>
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -476,5 +496,19 @@ export default function AdminPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-mutedInk">
+          Loading...
+        </div>
+      }
+    >
+      <AdminContent />
+    </Suspense>
   );
 }
